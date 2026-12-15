@@ -417,16 +417,31 @@ function App() {
     }
   }
 
-  function downloadProject() {
-    const payload = files.map((file) => file.path + "\n" + file.content).join("\n\n");
-    const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = projectName.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-source.txt";
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setNotice("Source bundle downloaded. Use Export .mcpack to package the project for Minecraft Bedrock.");
+  async function downloadProject() {
+    try {
+      const zip = new JSZip();
+      const seenPaths = new Set<string>();
+      for (const file of files) {
+        const path = file.path.replace(/\\\\/g, "/").replace(/^\\/+/, "");
+        const segments = path.split("/");
+        if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) {
+          throw new Error("Invalid source path: " + file.path);
+        }
+        if (seenPaths.has(path)) throw new Error("Duplicate source path: " + path);
+        seenPaths.add(path);
+        zip.file(path, file.content);
+      }
+      const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = projectName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-source.zip";
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice("Source ZIP downloaded with the original project folder structure.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not export the source project.");
+    }
   }
 
   useEffect(() => {
