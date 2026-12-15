@@ -933,7 +933,7 @@ function App() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (!/^image\\/(png|jpeg|webp)$/.test(file.type)) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
       setNotice("Choose a PNG, JPG, or WebP image.");
       return;
     }
