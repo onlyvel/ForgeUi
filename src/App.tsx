@@ -50,6 +50,33 @@ function Icon({ children }: { children: string }) {
   return <span className="ui-icon" aria-hidden="true">{children}</span>;
 }
 
+const bedrockTemplates = [
+  {
+    id: "minimal_hud",
+    name: "Minimal HUD",
+    description: "A quiet centered status label with a compact backing panel.",
+    content: JSON.stringify({ namespace: "forgeui", root_panel: { type: "panel", size: ["100%", "100%"], controls: [{ status_backing: { type: "panel", size: [220, 42], anchor_from: "top_middle", anchor_to: "top_middle", offset: [0, 24], controls: [{ status_text: { type: "label", text: "STATUS · READY", color: "#FFFFFF", anchor_from: "center", anchor_to: "center" } }] } }] } }, null, 2)
+  },
+  {
+    id: "action_bar",
+    name: "Action Bar",
+    description: "A bottom-centered action strip with three labeled button placeholders.",
+    content: JSON.stringify({ namespace: "forgeui", root_panel: { type: "panel", size: ["100%", "100%"], controls: [{ action_bar: { type: "panel", size: [360, 54], anchor_from: "bottom_middle", anchor_to: "bottom_middle", offset: [0, -28], controls: [{ action_one: { type: "button", size: [96, 36], anchor_from: "left_middle", anchor_to: "left_middle", offset: [10, 0], controls: [{ action_one_label: { type: "label", text: "ACTION 1", color: "#FFFFFF", anchor_from: "center", anchor_to: "center" } }] } }, { action_two: { type: "button", size: [96, 36], anchor_from: "center", anchor_to: "center", controls: [{ action_two_label: { type: "label", text: "ACTION 2", color: "#FFFFFF", anchor_from: "center", anchor_to: "center" } }] } }, { action_three: { type: "button", size: [96, 36], anchor_from: "right_middle", anchor_to: "right_middle", offset: [-10, 0], controls: [{ action_three_label: { type: "label", text: "ACTION 3", color: "#FFFFFF", anchor_from: "center", anchor_to: "center" } }] } }] } }] } }, null, 2)
+  },
+  {
+    id: "toast_notice",
+    name: "Toast Notice",
+    description: "A top-right notification card with title and supporting text.",
+    content: JSON.stringify({ namespace: "forgeui", root_panel: { type: "panel", size: ["100%", "100%"], controls: [{ notification: { type: "panel", size: [280, 76], anchor_from: "top_right", anchor_to: "top_right", offset: [-24, 24], controls: [{ notification_title: { type: "label", text: "NEW NOTIFICATION", color: "#FF9A75", anchor_from: "top_left", anchor_to: "top_left", offset: [14, 12] } }, { notification_body: { type: "label", text: "Your message appears here.", color: "#FFFFFF", anchor_from: "top_left", anchor_to: "top_left", offset: [14, 40] } }] } }] } }, null, 2)
+  },
+  {
+    id: "status_panel",
+    name: "Status Panel",
+    description: "A left-side information panel with three editable status rows.",
+    content: JSON.stringify({ namespace: "forgeui", root_panel: { type: "panel", size: ["100%", "100%"], controls: [{ player_status: { type: "panel", size: [230, 124], anchor_from: "left_middle", anchor_to: "left_middle", offset: [24, 0], controls: [{ status_heading: { type: "label", text: "PLAYER STATUS", color: "#FF9A75", anchor_from: "top_left", anchor_to: "top_left", offset: [14, 12] } }, { status_health: { type: "label", text: "Health     100%", color: "#FFFFFF", anchor_from: "top_left", anchor_to: "top_left", offset: [14, 44] } }, { status_energy: { type: "label", text: "Energy      85%", color: "#FFFFFF", anchor_from: "top_left", anchor_to: "top_left", offset: [14, 70] } }, { status_level: { type: "label", text: "Level          12", color: "#FFFFFF", anchor_from: "top_left", anchor_to: "top_left", offset: [14, 96] } }] } }] } }, null, 2)
+  }
+];
+
 function App() {
   const [activeView, setActiveView] = useState("Workspace");
   const [mobilePanel, setMobilePanel] = useState("code");
@@ -64,6 +91,7 @@ function App() {
   const [notice, setNotice] = useState("All changes are local to this browser session.");
   const [zoom, setZoom] = useState(100);
   const [viewportPreset, setViewportPreset] = useState("16:9");
+  const [showTemplates, setShowTemplates] = useState(false);
   const [snapToGrid, setSnapToGrid] = useState(false);
   const [treeFilter, setTreeFilter] = useState("");
   const [saveState, setSaveState] = useState("LOCAL SESSION");
@@ -142,6 +170,30 @@ function App() {
       };
     }
   }, [currentFile, isJson, isUiDocument]);
+
+  function createFromTemplate(template: { id: string; name: string; description: string; content: string }) {
+    const basePath = "ui/" + template.id + ".json";
+    let path = basePath;
+    let suffix = 2;
+    while (files.some((file) => file.path === path)) {
+      path = "ui/" + template.id + "_" + suffix++ + ".json";
+    }
+    const nextFile: ProjectFile = {
+      name: path.split("/").pop() ?? template.id + ".json",
+      path,
+      kind: "JSON UI",
+      content: template.content
+    };
+    setFiles((previous) => [...previous, nextFile]);
+    setActiveFile(path);
+    setSelectedElementPath("root_panel");
+    setSelectedElementPaths(["root_panel"]);
+    setUndoStack([]);
+    setRedoStack([]);
+    setShowTemplates(false);
+    setMobilePanel("code");
+    setNotice("Created " + nextFile.name + " from " + template.name + ". Your existing files were kept.");
+  }
 
   function selectElement(path: string, additive = false) {
     const next = !additive ? [path] : selectedElementPaths.includes(path)
@@ -684,7 +736,7 @@ function App() {
           <>
             <div className="project-toolbar">
               <div className="project-title-wrap"><span className="crumb-muted">PROJECT</span><input aria-label="Project name" value={projectName} onChange={(event) => setProjectName(event.target.value)} /><span className="project-badge">BEDROCK UI</span></div>
-              <div className="toolbar-right"><span className="notice-text">{notice}</span><button className="icon-button" onClick={addFile} title="Add file">＋</button></div>
+              <div className="toolbar-right"><span className="notice-text">{notice}</span><button className="template-open-button" onClick={() => setShowTemplates(true)}><span>▦</span> Templates</button><button className="icon-button" onClick={addFile} title="Add file">＋</button></div>
             </div>
 
             <nav className="mobile-workspace-tabs" aria-label="Workspace panels">
@@ -794,6 +846,21 @@ function App() {
               </aside>}
             </div>
 
+            {showTemplates && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowTemplates(false); }}>
+              <section className="template-dialog" role="dialog" aria-modal="true" aria-labelledby="template-dialog-title">
+                <div className="template-dialog-head">
+                  <div><span className="template-kicker">STARTER LIBRARY</span><h2 id="template-dialog-title">Choose a UI template</h2><p>Start with a layout scaffold, then customize its controls and Bedrock properties.</p></div>
+                  <button className="template-close" onClick={() => setShowTemplates(false)} aria-label="Close templates">×</button>
+                </div>
+                <div className="template-grid">
+                  {bedrockTemplates.map((template) => <button className="template-card" key={template.id} onClick={() => createFromTemplate(template)}>
+                    <span className={"template-art template-art-" + template.id}><i /><b /><em /></span>
+                    <span className="template-card-copy"><strong>{template.name}</strong><small>{template.description}</small><span className="template-card-action">Create file <b>↗</b></span></span>
+                  </button>)}
+                </div>
+                <div className="template-dialog-foot"><span>NEW FILE</span><p>Templates create a separate JSON file. Existing project files are not overwritten.</p></div>
+              </section>
+            </div>}
             <div className="bottom-dock">
               <div className="dock-left"><span className={!validation.ok ? "dock-error" : validation.warnings.length ? "dock-warning" : "dock-check"}>{validation.ok ? "✓" : "!"}</span><strong>{validation.detail}</strong><span className="dock-divider" /><span>{files.length} project files</span></div>
               <div className="dock-right"><button onClick={() => setShowInspector((value) => !value)}>{showInspector ? "Hide inspector" : "Show inspector"}</button><span>CORE ENGINE PREVIEW</span></div>
