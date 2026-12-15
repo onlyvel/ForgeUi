@@ -747,7 +747,7 @@ function App() {
                       <button disabled={!multiSelectionParent} onClick={() => alignSelection("y")}>Align Y</button>
                       <button onClick={() => { setSelectedElementPaths([selectedElementPath]); setNotice("Multi-selection cleared."); }}>Clear</button>
                     </div>
-                    <p className="multi-selection-hint">Shift + tap/click to add elements. Alignment matches anchor offsets.</p>
+                    <p className="multi-selection-hint">Use Multi-select mode or Shift + click. Alignment matches anchor offsets.</p>
                   </>}
                   <div className="inspector-section-heading">ELEMENT SYSTEM</div>
                   <div className="element-create-grid">
