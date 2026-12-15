@@ -98,8 +98,12 @@ function App() {
   const uiTreeElements = collectUiTreeElements(currentFile.content);
   const selectedTreeElement = uiTreeElements.find((element) => element.path === selectedElementPath) ?? uiTreeElements.find((element) => element.type === "label") ?? uiTreeElements[0];
   const selectedNode = selectedTreeElement ? getNodeAtPath(currentFile.content, selectedTreeElement.path) : null;
+  const parentOfElement = (path: string) => {
+    const marker = path.lastIndexOf(".controls.");
+    return marker < 0 ? path : path.slice(0, marker);
+  };
   const multiSelectionParent = selectedElementPaths.length > 1
-    && selectedElementPaths.every((path) => path.split(".controls.")[0] === selectedElementPaths[0].split(".controls.")[0]);
+    && selectedElementPaths.every((path) => parentOfElement(path) === parentOfElement(selectedElementPaths[0]));
   const visibleFiles = files.filter((file) => (file.path + " " + file.kind).toLowerCase().includes(treeFilter.toLowerCase()));
   const isJson = currentFile.name.endsWith(".json");
   const validation = useMemo(() => {
@@ -114,10 +118,12 @@ function App() {
 
   function selectElement(path: string, additive = false) {
     setSelectedElementPaths((previous) => {
-      if (!additive) return [path];
-      return previous.includes(path) ? previous.filter((item) => item !== path) : [...previous, path];
+      const next = !additive ? [path] : previous.includes(path)
+        ? previous.filter((item) => item !== path)
+        : [...previous, path];
+      setSelectedElementPath(next[next.length - 1] ?? "root_panel");
+      return next;
     });
-    setSelectedElementPath(path);
   }
 
   function alignSelection(axis: "x" | "y") {
@@ -504,7 +510,7 @@ function App() {
                 <div className="element-tree">
                   <div className="element-tree-heading"><span>UI HIERARCHY</span><span>{uiTreeElements.length}</span></div>
                   {uiTreeElements.length ? uiTreeElements.map((element) => (
-                    <button key={element.path} className={element.path === selectedTreeElement?.path ? "element-tree-row selected" : "element-tree-row"} style={{ paddingLeft: 10 + element.depth * 12 }} onClick={() => {
+                    <button key={element.path} className={selectedElementPaths.includes(element.path) ? "element-tree-row selected" : "element-tree-row"} style={{ paddingLeft: 10 + element.depth * 12 }} onClick={() => {
                       selectElement(element.path, false);
                       setNotice("Selected " + element.name + " from UI hierarchy.");
                     }}>
@@ -705,7 +711,7 @@ function renderPreviewNode(
       if (event.button !== 0) return;
       event.stopPropagation();
       event.currentTarget.setPointerCapture(event.pointerId);
-      select(event.shiftKey);
+      if (!event.shiftKey) select(false);
     },
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
       event.stopPropagation();
