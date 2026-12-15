@@ -455,6 +455,7 @@ function App() {
   }, [previewResolution.width, previewResolution.height, previewFocus, mobilePanel, showPreview]);
 
   useEffect(() => {
+    if (!projectsReady) return;
     let cancelled = false;
     setTextureStorageReady(false);
     readStoredTextures(activeProjectId).then((assets) => {
@@ -465,17 +466,17 @@ function App() {
       if (!cancelled) setTextureStorageReady(true);
     });
     return () => { cancelled = true; };
-  }, [activeProjectId]);
+  }, [activeProjectId, projectsReady]);
 
   useEffect(() => {
-    if (!textureStorageReady) return;
+    if (!textureStorageReady || !projectsReady) return;
     const handle = window.setTimeout(() => {
       writeStoredTextures(activeProjectId, textureAssets).then(() => {
         setNotice((current) => current.includes("Texture storage") ? "Texture assets restored and saved locally." : current);
       }).catch(() => setNotice("Texture storage is full or unavailable. Export a source ZIP to keep a backup."));
     }, 500);
     return () => window.clearTimeout(handle);
-  }, [textureAssets, textureStorageReady, activeProjectId]);
+  }, [textureAssets, textureStorageReady, activeProjectId, projectsReady]);
 
   useEffect(() => {
     try {
