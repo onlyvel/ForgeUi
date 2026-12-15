@@ -1,45 +1,112 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
-  <title id="title">ForgeUi - Minecraft Bedrock UI Development Platform</title>
-  <desc id="desc">A dark graphite banner with a copper anvil emblem and ForgeUi wordmark.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="560" viewBox="0 0 1600 560" role="img" aria-labelledby="title desc">
+  <title id="title">ForgeUi — The Bedrock UI Workshop</title>
+  <desc id="desc">ForgeUi brand banner featuring a copper anvil emblem, workshop-inspired interface panels, and a dark graphite palette.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#111820"/>
-      <stop offset="1" stop-color="#202b35"/>
+      <stop offset="0" stop-color="#101820"/>
+      <stop offset=".55" stop-color="#1b2832"/>
+      <stop offset="1" stop-color="#26343d"/>
     </linearGradient>
-    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffd08a"/>
-      <stop offset=".48" stop-color="#d88945"/>
-      <stop offset="1" stop-color="#9d512d"/>
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe0ad"/>
+      <stop offset=".35" stop-color="#e6a15e"/>
+      <stop offset=".72" stop-color="#bd713d"/>
+      <stop offset="1" stop-color="#87472d"/>
     </linearGradient>
-    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
-      <path d="M44 0H0V44" fill="none" stroke="#91a4b5" stroke-opacity=".08" stroke-width="1"/>
-    </pattern>
-    <radialGradient id="glow">
-      <stop offset="0" stop-color="#d88945" stop-opacity=".2"/>
-      <stop offset="1" stop-color="#d88945" stop-opacity="0"/>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#293944" stop-opacity=".96"/>
+      <stop offset="1" stop-color="#17232c" stop-opacity=".96"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#344954"/>
+      <stop offset="1" stop-color="#1a2932"/>
+    </linearGradient>
+    <radialGradient id="warmGlow">
+      <stop offset="0" stop-color="#dc9251" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#dc9251" stop-opacity="0"/>
     </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#a8bac4" stroke-opacity=".065" stroke-width="1"/>
+      <circle cx="0" cy="0" r="1.5" fill="#c7d1d7" fill-opacity=".12"/>
+    </pattern>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#050b10" flood-opacity=".38"/>
+    </filter>
   </defs>
-  <rect width="1600" height="520" rx="28" fill="url(#bg)"/>
-  <rect width="1600" height="520" rx="28" fill="url(#grid)"/>
-  <circle cx="330" cy="255" r="290" fill="url(#glow)"/>
-  <circle cx="1390" cy="80" r="240" fill="url(#glow)" opacity=".45"/>
-  <g transform="translate(178 142)">
-    <path d="M70 34h190l-16 54H92z" fill="url(#metal)" stroke="#ffdda9" stroke-opacity=".65" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M105 88h116l-18 88H124z" fill="#b86b39" stroke="#f4b56f" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M116 176h96l39 44H76z" fill="url(#metal)" stroke="#ffdda9" stroke-opacity=".7" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M90 220h151l-17 28H107z" fill="#8f4b2d" opacity=".95"/>
-    <path d="M151 18h28v16h-28z" fill="#f6c27f" opacity=".9"/>
+
+  <rect width="1600" height="560" rx="30" fill="url(#bg)"/>
+  <rect width="1600" height="560" rx="30" fill="url(#grid)"/>
+  <circle cx="360" cy="270" r="390" fill="url(#warmGlow)"/>
+  <circle cx="1330" cy="270" r="430" fill="url(#warmGlow)" opacity=".55"/>
+
+  <g opacity=".22" fill="none" stroke="#a8bac4" stroke-width="1.5">
+    <path d="M0 455H210l35-35h130"/>
+    <path d="M1240 70h160l35 35h165"/>
+    <circle cx="210" cy="455" r="4" fill="#c98a52" stroke="none"/>
+    <circle cx="1400" cy="70" r="4" fill="#c98a52" stroke="none"/>
   </g>
-  <g fill="#f3f5f7" font-family="Inter,Segoe UI,Arial,sans-serif">
-    <text x="510" y="250" font-size="104" font-weight="750" letter-spacing="-5">Forge<tspan fill="#e5a15d">Ui</tspan></text>
-    <text x="518" y="310" font-size="27" font-weight="500" letter-spacing="5" fill="#b8c4ce">MINECRAFT BEDROCK UI DEVELOPMENT</text>
-    <text x="518" y="374" font-size="23" fill="#9eabb6">Design. Build. Preview. Export.</text>
+
+  <!-- Anvil emblem -->
+  <g transform="translate(118 145)" filter="url(#shadow)">
+    <path d="M36 72 72 36h196l38 36-20 49H58z" fill="url(#copper)" stroke="#ffe0b2" stroke-opacity=".8" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M88 121h176l-24 118H112z" fill="#b96d3c" stroke="#e9aa6a" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M112 239h128l61 62H53z" fill="url(#copper)" stroke="#ffe0b2" stroke-opacity=".75" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M68 301h240l-18 31H86z" fill="#85472e"/>
+    <path d="M144 20h48v16h-48z" fill="#ffe0b2" opacity=".9"/>
+    <path d="M98 87h172" stroke="#fff0d5" stroke-opacity=".45" stroke-width="4"/>
+    <path d="M139 145v72M212 145v72" stroke="#8b4c30" stroke-opacity=".35" stroke-width="5"/>
   </g>
-  <g fill="none" stroke="#d88945" stroke-opacity=".55" stroke-width="2">
-    <path d="M1260 360h170l32-32h70"/>
-    <path d="M1310 392h105l28-28h105"/>
-    <circle cx="1260" cy="360" r="5" fill="#d88945"/>
-    <circle cx="1545" cy="332" r="5" fill="#d88945"/>
+
+  <!-- Wordmark -->
+  <g font-family="Inter,Segoe UI,Arial,sans-serif">
+    <text x="505" y="246" fill="#f4f6f7" font-size="112" font-weight="760" letter-spacing="-6">Forge<tspan fill="#e7a365">Ui</tspan></text>
+    <rect x="512" y="278" width="74" height="5" rx="2.5" fill="#d88d50"/>
+    <text x="512" y="333" fill="#d5dfe4" font-size="27" font-weight="650" letter-spacing="5">THE BEDROCK UI WORKSHOP</text>
+    <text x="512" y="390" fill="#aebdc6" font-size="24" font-weight="400">Design interfaces. Shape the code. Ship resource packs.</text>
+    <g transform="translate(512 438)" font-size="15" font-weight="650" letter-spacing="2">
+      <rect width="116" height="34" rx="7" fill="#d88d50" fill-opacity=".16" stroke="#d88d50" stroke-opacity=".55"/>
+      <text x="58" y="22" text-anchor="middle" fill="#f0bd8a">VISUAL UI</text>
+      <rect x="128" width="105" height="34" rx="7" fill="#dce5e9" fill-opacity=".06" stroke="#a8bac4" stroke-opacity=".3"/>
+      <text x="180" y="22" text-anchor="middle" fill="#d0dbe0">SOURCE</text>
+      <rect x="245" width="112" height="34" rx="7" fill="#dce5e9" fill-opacity=".06" stroke="#a8bac4" stroke-opacity=".3"/>
+      <text x="301" y="22" text-anchor="middle" fill="#d0dbe0">PREVIEW</text>
+    </g>
   </g>
-  <rect x="2" y="2" width="1596" height="516" rx="26" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="2"/>
+
+  <!-- Floating editor composition -->
+  <g transform="translate(1110 112)" filter="url(#shadow)">
+    <rect x="0" y="0" width="380" height="300" rx="16" fill="url(#panel)" stroke="#91a5b1" stroke-opacity=".38" stroke-width="2"/>
+    <path d="M0 48h380" stroke="#91a5b1" stroke-opacity=".25"/>
+    <circle cx="24" cy="24" r="5" fill="#d88d50"/>
+    <circle cx="43" cy="24" r="5" fill="#a8bac4" fill-opacity=".65"/>
+    <circle cx="62" cy="24" r="5" fill="#a8bac4" fill-opacity=".4"/>
+    <text x="91" y="29" fill="#dce5e9" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13" font-weight="600">FORGEUI / WORKSPACE</text>
+    <rect x="18" y="67" width="91" height="214" rx="8" fill="#111c24" stroke="#91a5b1" stroke-opacity=".18"/>
+    <g fill="#aebdc6" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="10">
+      <text x="31" y="91">PROJECT</text>
+      <text x="31" y="119">▾ ui</text>
+      <text x="42" y="141">hud.json</text>
+      <text x="42" y="163">menu.json</text>
+      <text x="31" y="194">▸ assets</text>
+      <text x="31" y="225">▸ library</text>
+    </g>
+    <rect x="123" y="67" width="239" height="214" rx="8" fill="url(#screen)" stroke="#91a5b1" stroke-opacity=".2"/>
+    <rect x="142" y="86" width="201" height="24" rx="5" fill="#0f1b23" fill-opacity=".8"/>
+    <rect x="151" y="94" width="54" height="7" rx="3.5" fill="#d88d50"/>
+    <rect x="216" y="94" width="39" height="7" rx="3.5" fill="#9aabb4" fill-opacity=".55"/>
+    <rect x="266" y="94" width="61" height="7" rx="3.5" fill="#9aabb4" fill-opacity=".35"/>
+    <rect x="142" y="123" width="201" height="139" rx="6" fill="#101b23" fill-opacity=".78"/>
+    <rect x="160" y="141" width="165" height="103" rx="5" fill="#263944" stroke="#d88d50" stroke-opacity=".65" stroke-width="1.5"/>
+    <rect x="174" y="155" width="137" height="13" rx="3" fill="#d88d50" fill-opacity=".85"/>
+    <rect x="174" y="178" width="88" height="7" rx="3.5" fill="#c5d1d7" fill-opacity=".65"/>
+    <rect x="174" y="193" width="121" height="7" rx="3.5" fill="#c5d1d7" fill-opacity=".32"/>
+    <rect x="174" y="215" width="54" height="17" rx="4" fill="#d88d50"/>
+  </g>
+
+  <g transform="translate(1050 445)" fill="none" stroke="#d88d50" stroke-opacity=".55" stroke-width="2">
+    <path d="M0 0h90l20-20h80"/>
+    <circle cx="0" cy="0" r="4" fill="#d88d50" stroke="none"/>
+  </g>
+
+  <rect x="2" y="2" width="1596" height="556" rx="28" fill="none" stroke="#ffffff" stroke-opacity=".13" stroke-width="2"/>
 </svg>
