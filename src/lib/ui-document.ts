@@ -1,6 +1,6 @@
 import type { ProjectFile, UiTreeElement } from "../types";
 
-function validateUiDocument(parsed: unknown, textureAssets: Record<string, string> = {}): string[] {
+export function validateUiDocument(parsed: unknown, textureAssets: Record<string, string> = {}): string[] {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return ["ERROR: Document root must be a JSON object."];
   const root = parsed as Record<string, unknown>;
   const issues: string[] = [];
@@ -62,7 +62,7 @@ function validateUiDocument(parsed: unknown, textureAssets: Record<string, strin
 }
 
 
-function getNodeAtPath(content: string, path: string): Record<string, unknown> | null {
+export function getNodeAtPath(content: string, path: string): Record<string, unknown> | null {
   try {
     let current: unknown = JSON.parse(content);
     for (const segment of path.split(".")) {
@@ -74,7 +74,7 @@ function getNodeAtPath(content: string, path: string): Record<string, unknown> |
   } catch { return null; }
 }
 
-function getMutableNodeAtPath(root: unknown, segments: string[]): unknown {
+export function getMutableNodeAtPath(root: unknown, segments: string[]): unknown {
   let current = root;
   for (const segment of segments) {
     if (Array.isArray(current)) current = current[Number(segment)];
@@ -85,7 +85,7 @@ function getMutableNodeAtPath(root: unknown, segments: string[]): unknown {
 }
 
 
-function analyzeTextureUsage(files: ProjectFile[], assets: Record<string, string>) {
+export function analyzeTextureUsage(files: ProjectFile[], assets: Record<string, string>) {
   const assetPaths = Object.keys(assets);
   const byName = new Map<string, string[]>();
   for (const path of assetPaths) { const name = path.split("/").pop()?.toLowerCase() ?? path.toLowerCase(); byName.set(name, [...(byName.get(name) ?? []), path]); }
@@ -106,7 +106,7 @@ function analyzeTextureUsage(files: ProjectFile[], assets: Record<string, string
   const unused = assetPaths.filter((path) => (assetUsage[path] ?? 0) === 0);
   return { assetUsage, unused, broken };
 }
-function collectUiTreeElements(content: string): UiTreeElement[] {
+export function collectUiTreeElements(content: string): UiTreeElement[] {
   try {
     const parsed: unknown = JSON.parse(content);
     const result: UiTreeElement[] = [];
