@@ -64,6 +64,7 @@ function App() {
 
   const currentFile = files.find((file) => file.path === activeFile) ?? files[0];
   const lineCount = currentFile.content.split("\n").length;
+  const previewLabels = collectLabelElements(currentFile.content);
   const isJson = currentFile.name.endsWith(".json");
   const validation = useMemo(() => {
     if (!isJson) return { label: "Text file", detail: "No JSON validation needed", ok: true };
@@ -251,7 +252,7 @@ function App() {
               {showPreview && <section className="preview-panel">
                 <div className="panel-heading"><span>PREVIEW</span><div className="preview-tools"><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button></div></div>
                 <div className="preview-subtitle">BROWSER SIMULATION <span>NOT IN-GAME</span></div>
-                <div className="device-stage"><div className="game-screen" style={{ transform: "scale(" + zoom / 100 + ")" }}><div className="game-sky"><span className="sun" /><span className="cloud cloud-one" /><span className="cloud cloud-two" /><div className="block-hills" /></div><div className="game-hotbar"><span>◈</span><span>▣</span><span>▤</span><span>⌁</span><span>▧</span><span>◇</span><span>▦</span><span>◉</span><span>▣</span></div><div className="preview-label" style={{ color: previewColor }}>{previewText}</div></div></div>
+                <div className="device-stage"><div className="game-screen" style={{ transform: "scale(" + zoom / 100 + ")" }}><div className="game-sky"><span className="sun" /><span className="cloud cloud-one" /><span className="cloud cloud-two" /><div className="block-hills" /></div><div className="game-hotbar"><span>◈</span><span>▣</span><span>▤</span><span>⌁</span><span>▧</span><span>◇</span><span>▦</span><span>◉</span><span>▣</span></div>{previewLabels.length > 0 ? previewLabels.map((label, index) => <button key={label.key + "-" + index} type="button" className={index === selectedElementIndex ? "preview-label selected" : "preview-label"} style={{ ...getLabelAnchorStyle(label.anchor_from), color: typeof label.color === "string" ? label.color : "#FFFFFF" }} onClick={() => { setSelectedElementIndex(index); setNotice("Selected " + label.key + " on canvas."); }} title={"Select " + label.key}>{typeof label.text === "string" ? label.text : label.key}</button>) : <div className="preview-empty">No label elements found</div>}</div></div>
                 <div className="preview-legend"><i /> Simulated Bedrock screen <span>•</span> Visual placeholder</div>
               </section>}
             </div>
@@ -275,6 +276,23 @@ function App() {
   );
 }
 
+
+
+function getLabelAnchorStyle(anchor: unknown): Record<string, string> {
+  const positions: Record<string, Record<string, string>> = {
+    top_left: { left: "8%", top: "8%", transform: "none", textAlign: "left" },
+    top_middle: { left: "50%", top: "8%", transform: "translateX(-50%)", textAlign: "center" },
+    top_right: { right: "8%", top: "8%", transform: "none", textAlign: "right" },
+    left_middle: { left: "8%", top: "50%", transform: "translateY(-50%)", textAlign: "left" },
+    center: { left: "50%", top: "50%", transform: "translate(-50%, -50%)", textAlign: "center" },
+    right_middle: { right: "8%", top: "50%", transform: "translateY(-50%)", textAlign: "right" },
+    bottom_left: { left: "8%", bottom: "18%", transform: "none", textAlign: "left" },
+    bottom_middle: { left: "50%", bottom: "18%", transform: "translateX(-50%)", textAlign: "center" },
+    bottom_right: { right: "8%", bottom: "18%", transform: "none", textAlign: "right" },
+  };
+  const key = typeof anchor === "string" ? anchor : "center";
+  return positions[key] ?? positions.center;
+}
 
 function collectLabelElements(content: string): Array<Record<string, unknown> & { key: string }> {
   try {
