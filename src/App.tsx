@@ -59,8 +59,6 @@ function App() {
   const [showPreview, setShowPreview] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
   const [notice, setNotice] = useState("All changes are local to this browser session.");
-  const [previewText, setPreviewText] = useState("Hello, Bedrock!");
-  const [previewColor, setPreviewColor] = useState("#FFFFFF");
   const [zoom, setZoom] = useState(100);
   const [treeFilter, setTreeFilter] = useState("");
   const [saveState, setSaveState] = useState("LOCAL SESSION");
@@ -97,7 +95,6 @@ function App() {
   const lineCount = currentFile.content.split("\n").length;
   const previewLabels = collectLabelElements(currentFile.content);
   const uiTreeElements = collectUiTreeElements(currentFile.content);
-  const selectedLabel = previewLabels[Math.min(selectedElementIndex, Math.max(0, previewLabels.length - 1))];
   const selectedTreeElement = uiTreeElements.find((element) => element.path === selectedElementPath) ?? uiTreeElements.find((element) => element.type === "label") ?? uiTreeElements[0];
   const selectedNode = selectedTreeElement ? getNodeAtPath(currentFile.content, selectedTreeElement.path) : null;
   const visibleFiles = files.filter((file) => (file.path + " " + file.kind).toLowerCase().includes(treeFilter.toLowerCase()));
@@ -188,19 +185,6 @@ function App() {
       setNotice("Fix the JSON syntax before using the inspector.");
     }
   }
-
-  useEffect(() => {
-    try {
-      const labels = collectLabelElements(currentFile.content);
-      const label = labels[Math.min(selectedElementIndex, Math.max(0, labels.length - 1))];
-      if (label) {
-        if (typeof label.text === "string") setPreviewText(label.text);
-        if (typeof label.color === "string" && /^#[0-9a-fA-F]{6}$/.test(label.color)) setPreviewColor(label.color);
-      }
-    } catch {
-      // Keep the last valid preview while the user edits incomplete JSON.
-    }
-  }, [activeFile, currentFile.content, selectedElementIndex]);
 
   function removeOrDuplicateSelected(mode: "delete" | "duplicate") {
     if (!selectedTreeElement) { setNotice("Select an element first."); return; }
@@ -368,7 +352,7 @@ function App() {
                     <div className="bedrock-hotbar">{Array.from({length:9},(_,i)=><span key={i} className={i===0?"hotbar-selected":""}>{["⚔","▧","▦","◈","▣","⌁","◇","▤","◉"][i]}</span>)}</div>
                     <div className="bedrock-hand" />
                     <div className="bedrock-ui-layer">
-                      {uiTreeElements.filter((element)=>element.type!=="root" && element.type!=="unknown").map((element,index)=>{
+                      {uiTreeElements.filter((element)=>element.type!=="root" && element.type!=="unknown").map((element)=>{
                         const node=getNodeAtPath(currentFile.content,element.path);
                         if(!node || element.type==="panel") return <div key={element.path} className={element.path===selectedTreeElement?.path?"sim-panel sim-selected":"sim-panel"} style={{...getLabelAnchorStyle(node?.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)} title={element.name} />;
                         if(element.type==="label") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-label sim-selected":"sim-label"} style={{...getLabelAnchorStyle(node.anchor_from),color:typeof node.color==="string"?node.color:"#FFFFFF",...getElementBoxStyle(node)}} onClick={()=>{setSelectedElementPath(element.path);if(element.labelIndex!==null)setSelectedElementIndex(element.labelIndex);setNotice("Selected "+element.name+" in viewport.");}}>{typeof node.text==="string"?node.text:element.name}</button>;
