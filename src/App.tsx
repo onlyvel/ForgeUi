@@ -406,10 +406,15 @@ function App() {
     const archiveFile = event.target.files?.[0];
     event.target.value = "";
     if (!archiveFile) return;
+    if (archiveFile.size > 15 * 1024 * 1024) {
+      setNotice("ZIP is too large. Import archives up to 15 MB.");
+      return;
+    }
     try {
       const archive = await JSZip.loadAsync(archiveFile);
       const imported: ProjectFile[] = [];
       let skipped = 0;
+      let totalTextSize = 0;
       const supported = /\.(json|txt|js|ts|css|lang|md)$/i;
       for (const [archivePath, entry] of Object.entries(archive.files)) {
         if (entry.dir) continue;
@@ -423,7 +428,16 @@ function App() {
           skipped++;
           continue;
         }
+        if (imported.length >= 100) {
+          skipped++;
+          continue;
+        }
         const content = await entry.async("text");
+        if (content.length > 1_000_000 || totalTextSize + content.length > 5_000_000) {
+          skipped++;
+          continue;
+        }
+        totalTextSize += content.length;
         const name = segments[segments.length - 1];
         const extension = name.split(".").pop()?.toLowerCase() ?? "";
         imported.push({
