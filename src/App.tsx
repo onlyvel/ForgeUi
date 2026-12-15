@@ -54,6 +54,7 @@ function App() {
   const [activeFile, setActiveFile] = useState(starterFiles[0].path);
   const [files, setFiles] = useState(starterFiles);
   const [selectedElementIndex, setSelectedElementIndex] = useState(0);
+  const [selectedElementPath, setSelectedElementPath] = useState("root_panel.controls.0.my_label");
   const [projectName, setProjectName] = useState("My First UI");
   const [showPreview, setShowPreview] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
@@ -97,6 +98,8 @@ function App() {
   const previewLabels = collectLabelElements(currentFile.content);
   const uiTreeElements = collectUiTreeElements(currentFile.content);
   const selectedLabel = previewLabels[Math.min(selectedElementIndex, Math.max(0, previewLabels.length - 1))];
+  const selectedTreeElement = uiTreeElements.find((element) => element.path === selectedElementPath) ?? uiTreeElements.find((element) => element.type === "label") ?? uiTreeElements[0];
+  const selectedNode = selectedTreeElement ? getNodeAtPath(currentFile.content, selectedTreeElement.path) : null;
   const visibleFiles = files.filter((file) => (file.path + " " + file.kind).toLowerCase().includes(treeFilter.toLowerCase()));
   const isJson = currentFile.name.endsWith(".json");
   const validation = useMemo(() => {
@@ -114,7 +117,7 @@ function App() {
     setNotice("Unsaved changes in " + currentFile.name);
   }
 
-  function addLabelToJson() {
+  function addElementToJson(type: "panel" | "label" | "image" | "button") {
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -124,7 +127,7 @@ function App() {
       const root = parsed as Record<string, unknown>;
       let panel = root.root_panel;
       if (!panel || typeof panel !== "object" || Array.isArray(panel)) {
-        setNotice("No root_panel found. Open hud_screen.json to add a label.");
+        setNotice("No root_panel found. Open a UI JSON file with root_panel first.");
         return;
       }
       const panelRecord = panel as Record<string, unknown>;
@@ -137,46 +140,51 @@ function App() {
       };
       collectNames(parsed);
       let number = 1;
-      while (existingNames.has("label_" + number)) number++;
-      const key = "label_" + number;
-      controls.push({ [key]: { type: "label", text: "New Label", color: "#FFFFFF", anchor_from: "center", anchor_to: "center" } });
-      updateCurrentFile(JSON.stringify(parsed, null, 2));
-      setSelectedElementIndex(collectLabelElements(JSON.stringify(parsed)).length - 1);
-      setPreviewText("New Label");
-      setPreviewColor("#FFFFFF");
-      setNotice("Added " + key + " to " + currentFile.name);
+      const prefix = type;
+      while (existingNames.has(prefix + "_" + number)) number++;
+      const key = prefix + "_" + number;
+      const defaults: Record<string, unknown> = {
+        panel: { type: "panel", size: ["100%", "100%"], controls: [] },
+        label: { type: "label", text: "New Label", color: "#FFFFFF", anchor_from: "center", anchor_to: "center" },
+        image: { type: "image", texture: "textures/ui/unknown", size: [32, 32], anchor_from: "center", anchor_to: "center" },
+        button: { type: "button", size: [100, 32], controls: [{ button_label: { type: "label", text: "Button", color: "#FFFFFF", anchor_from: "center", anchor_to: "center" } }] }
+      };
+      controls.push({ [key]: defaults[type] });
+      const nextContent = JSON.stringify(parsed, null, 2);
+      updateCurrentFile(nextContent);
+      const newPath = "root_panel.controls." + (controls.length - 1) + "." + key;
+      setSelectedElementPath(newPath);
+      if (type === "label") setSelectedElementIndex(collectLabelElements(nextContent).length - 1);
+      setNotice("Added " + key + ". Starter properties may need adapting to the target Bedrock UI schema.");
     } catch {
       setNotice("Fix the JSON syntax before adding an element.");
     }
   }
 
-  function updateLabelInJson(property: "text" | "color" | "anchor_from", value: string) {
+  function updateSelectedProperty(property: string, value: unknown) {
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
       let index = 0;
       let updated = false;
-      const visit = (node: unknown): unknown => {
-        if (Array.isArray(node)) return node.map(visit);
+      const visit = (node: unknown, path: string): unknown => {
+        if (Array.isArray(node)) return node.map((child, index) => visit(child, path ? path + "." + index : String(index)));
         if (node && typeof node === "object") {
           const record = node as Record<string, unknown>;
-          if (record.type === "label") {
-            const currentIndex = index++;
-            if (currentIndex === selectedElementIndex) {
-              updated = true;
-              return { ...record, [property]: value };
-            }
+          if (path === selectedElementPath && typeof record.type === "string") {
+            updated = true;
+            return { ...record, [property]: value };
           }
-          return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, visit(child)]));
+          return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, visit(child, path ? path + "." + key : key)]));
         }
         return node;
       };
-      const next = visit(parsed);
+      const next = visit(parsed, "");
       if (!updated) {
-        setNotice("Selected label was not found in this JSON file.");
+        setNotice("Selected element was not found in this JSON file.");
         return;
       }
       updateCurrentFile(JSON.stringify(next, null, 2));
-      setNotice("Inspector updated " + property + " in " + currentFile.name);
+      setNotice("Updated " + property + " in " + currentFile.name);
     } catch {
       setNotice("Fix the JSON syntax before using the inspector.");
     }
@@ -194,6 +202,49 @@ function App() {
       // Keep the last valid preview while the user edits incomplete JSON.
     }
   }, [activeFile, currentFile.content, selectedElementIndex]);
+
+  function removeOrDuplicateSelected(mode: "delete" | "duplicate") {
+    if (!selectedTreeElement) { setNotice("Select an element first."); return; }
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      const segments = selectedTreeElement.path.split(".");
+      const parentSegments = segments.slice(0, -1);
+      const targetKey = segments[segments.length - 1];
+      const parent = getMutableNodeAtPath(parsed, parentSegments);
+      if (!parent) { setNotice("Could not locate the selected element."); return; }
+      if (Array.isArray(parent)) {
+        const index = Number(targetKey);
+        if (!Number.isInteger(index) || index < 0 || index >= parent.length) return;
+        if (mode === "delete") {
+          parent.splice(index, 1);
+          setSelectedElementPath("root_panel");
+          setNotice("Element deleted.");
+        } else {
+          const clone = JSON.parse(JSON.stringify(parent[index]));
+          parent.splice(index + 1, 0, clone);
+          setSelectedElementPath(parentSegments.concat(String(index + 1), Object.keys(clone as object)[0] ?? "").join("."));
+          setNotice("Element duplicated.");
+        }
+      } else if (typeof parent === "object") {
+        const record = parent as Record<string, unknown>;
+        if (!(targetKey in record)) return;
+        if (mode === "delete") {
+          delete record[targetKey];
+          setSelectedElementPath("root_panel");
+          setNotice("Element deleted.");
+        } else {
+          const clone = JSON.parse(JSON.stringify(record[targetKey]));
+          const base = targetKey + "_copy";
+          let nextKey = base, suffix = 2;
+          while (nextKey in record) nextKey = base + suffix++;
+          record[nextKey] = clone;
+          setSelectedElementPath(parentSegments.concat(nextKey).join("."));
+          setNotice("Element duplicated as " + nextKey + ".");
+        }
+      }
+      updateCurrentFile(JSON.stringify(parsed, null, 2));
+    } catch { setNotice("Fix the JSON syntax before changing elements."); }
+  }
 
   function addFile() {
     const name = window.prompt("New file name", "new_screen.json");
@@ -273,13 +324,10 @@ function App() {
                 <div className="element-tree">
                   <div className="element-tree-heading"><span>UI HIERARCHY</span><span>{uiTreeElements.length}</span></div>
                   {uiTreeElements.length ? uiTreeElements.map((element) => (
-                    <button key={element.path} className={element.type === "label" && element.labelIndex === selectedElementIndex ? "element-tree-row selected" : "element-tree-row"} style={{ paddingLeft: 10 + element.depth * 12 }} onClick={() => {
-                      if (element.type === "label" && element.labelIndex !== null) {
-                        setSelectedElementIndex(element.labelIndex);
-                        setNotice("Selected " + element.name + " from UI hierarchy.");
-                      } else {
-                        setNotice(element.name + " is visible in the hierarchy. Its inspector controls are not implemented yet.");
-                      }
+                    <button key={element.path} className={element.path === selectedTreeElement?.path ? "element-tree-row selected" : "element-tree-row"} style={{ paddingLeft: 10 + element.depth * 12 }} onClick={() => {
+                      setSelectedElementPath(element.path);
+                      if (element.labelIndex !== null) setSelectedElementIndex(element.labelIndex);
+                      setNotice("Selected " + element.name + " from UI hierarchy.");
                     }}>
                       <span className={"element-type-icon type-" + element.type}>{element.type === "panel" ? "▣" : element.type === "label" ? "T" : element.type === "image" ? "▧" : element.type === "button" ? "▱" : "◇"}</span>
                       <span className="element-tree-name">{element.name}</span>
@@ -303,15 +351,36 @@ function App() {
               {showPreview && <section className="preview-panel">
                 <div className="panel-heading"><span>PREVIEW</span><div className="preview-tools"><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button></div></div>
                 <div className="preview-subtitle">BROWSER SIMULATION <span>NOT IN-GAME</span></div>
-                <div className="device-stage"><div className="game-screen" style={{ transform: "scale(" + zoom / 100 + ")" }}><div className="game-sky"><span className="sun" /><span className="cloud cloud-one" /><span className="cloud cloud-two" /><div className="block-hills" /></div><div className="game-hotbar"><span>◈</span><span>▣</span><span>▤</span><span>⌁</span><span>▧</span><span>◇</span><span>▦</span><span>◉</span><span>▣</span></div>{previewLabels.length > 0 ? previewLabels.map((label, index) => <button key={label.key + "-" + index} type="button" className={index === selectedElementIndex ? "preview-label selected" : "preview-label"} style={{ ...getLabelAnchorStyle(label.anchor_from), color: typeof label.color === "string" ? label.color : "#FFFFFF" }} onClick={() => { setSelectedElementIndex(index); setNotice("Selected " + label.key + " on canvas."); }} title={"Select " + label.key}>{typeof label.text === "string" ? label.text : label.key}</button>) : <div className="preview-empty">No label elements found</div>}</div></div>
+                <div className="device-stage"><div className="game-screen" style={{ transform: "scale(" + zoom / 100 + ")" }}><div className="game-sky"><span className="sun" /><span className="cloud cloud-one" /><span className="cloud cloud-two" /><div className="block-hills" /></div><div className="game-hotbar"><span>◈</span><span>▣</span><span>▤</span><span>⌁</span><span>▧</span><span>◇</span><span>▦</span><span>◉</span><span>▣</span></div>{previewLabels.length > 0 ? previewLabels.map((label, index) => <button key={label.key + "-" + index} type="button" className={index === selectedElementIndex ? "preview-label selected" : "preview-label"} style={{ ...getLabelAnchorStyle(label.anchor_from), color: typeof label.color === "string" ? label.color : "#FFFFFF" }} onClick={() => { setSelectedElementIndex(index); const match = uiTreeElements.find((item) => item.type === "label" && item.labelIndex === index); if (match) setSelectedElementPath(match.path); setNotice("Selected " + label.key + " on canvas."); }} title={"Select " + label.key}>{typeof label.text === "string" ? label.text : label.key}</button>) : <div className="preview-empty">No label elements found</div>}</div></div>
                 <div className="preview-legend"><i /> Simulated Bedrock screen <span>•</span> Visual placeholder</div>
               </section>}
               {showInspector && <aside className="inspector-panel">
-                <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={addLabelToJson} title="Add label">＋ Add label</button></div>
-                <div className="inspector-content"><div className="inspector-section-heading">ELEMENT PROPERTIES</div><label>Selected element</label><select className="selected-element" value={selectedElementIndex} onChange={(event) => setSelectedElementIndex(Number(event.target.value))}>{collectLabelElements(currentFile.content).map((label, index) => <option key={label.key + index} value={index}>{label.key}</option>)}</select>
-                  <label>Text content</label><input value={previewText} onChange={(event) => { setPreviewText(event.target.value); updateLabelInJson("text", event.target.value); }} />
-                  <label>Anchor position</label><select className="selected-element" value={typeof selectedLabel?.anchor_from === "string" ? selectedLabel.anchor_from : "center"} onChange={(event) => updateLabelInJson("anchor_from", event.target.value)}>{["top_left","top_middle","top_right","left_middle","center","right_middle","bottom_left","bottom_middle","bottom_right"].map((anchor) => <option key={anchor} value={anchor}>{anchor.replaceAll("_", " ")}</option>)}</select><label>Text color</label><div className="color-control"><input type="color" value={previewColor} onChange={(event) => { setPreviewColor(event.target.value); updateLabelInJson("color", event.target.value); }} /><span>{previewColor.toUpperCase()}</span></div>
-                  <div className="inspector-section-heading">ELEMENT INFO</div><div className="inspector-meta"><span>Type</span><strong>Label</strong><span>Element ID</span><strong>{selectedLabel?.key ?? "None selected"}</strong><span>Source</span><strong>{currentFile.name}</strong></div><div className="inspector-note">Properties update the JSON source and browser simulation together. Local autosave is enabled.</div>
+                <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={() => addElementToJson("label")} title="Quick add label">＋ Label</button></div>
+                <div className="inspector-content">
+                  <div className="inspector-section-heading">ELEMENT SYSTEM</div>
+                  <div className="element-create-grid">
+                    {(["panel", "label", "image", "button"] as const).map((type) => <button key={type} onClick={() => addElementToJson(type)}>＋ {type}</button>)}
+                  </div>
+                  <label>Selected element</label>
+                  <div className="selected-element-name">{selectedTreeElement?.name ?? "No element selected"} <span>{selectedTreeElement?.type ?? "none"}</span></div>
+                  {selectedTreeElement && <>
+                    <div className="element-action-row">
+                      <button onClick={() => removeOrDuplicateSelected("duplicate")}>Duplicate</button>
+                      <button className="danger-action" onClick={() => removeOrDuplicateSelected("delete")}>Delete</button>
+                    </div>
+                    <div className="inspector-section-heading">PROPERTIES</div>
+                    {selectedTreeElement.type === "label" && <>
+                      <label>Text content</label><input value={typeof selectedNode?.text === "string" ? selectedNode.text : ""} onChange={(event) => updateSelectedProperty("text", event.target.value)} />
+                      <label>Anchor position</label><select className="selected-element" value={typeof selectedNode?.anchor_from === "string" ? selectedNode.anchor_from : "center"} onChange={(event) => updateSelectedProperty("anchor_from", event.target.value)}>{["top_left","top_middle","top_right","left_middle","center","right_middle","bottom_left","bottom_middle","bottom_right"].map((anchor) => <option key={anchor} value={anchor}>{anchor.replaceAll("_", " ")}</option>)}</select>
+                      <label>Text color</label><div className="color-control"><input type="color" value={typeof selectedNode?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(selectedNode.color) ? selectedNode.color : "#FFFFFF"} onChange={(event) => updateSelectedProperty("color", event.target.value)} /><span>{typeof selectedNode?.color === "string" ? selectedNode.color.toUpperCase() : "#FFFFFF"}</span></div>
+                    </>}
+                    {selectedTreeElement.type === "panel" && <><label>Width</label><input value={Array.isArray(selectedNode?.size) ? String(selectedNode.size[0] ?? "") : ""} onChange={(event) => updateSelectedProperty("size", [event.target.value, ...(Array.isArray(selectedNode?.size) ? selectedNode.size.slice(1) : ["100%"])])} /><label>Height</label><input value={Array.isArray(selectedNode?.size) ? String(selectedNode.size[1] ?? "") : ""} onChange={(event) => updateSelectedProperty("size", [Array.isArray(selectedNode?.size) ? selectedNode.size[0] : "100%", event.target.value])} /></>}
+                    {selectedTreeElement.type === "image" && <><label>Texture reference</label><input value={typeof selectedNode?.texture === "string" ? selectedNode.texture : ""} onChange={(event) => updateSelectedProperty("texture", event.target.value)} /><label>Size (width, height)</label><input value={Array.isArray(selectedNode?.size) ? selectedNode.size.join(", ") : ""} onChange={(event) => updateSelectedProperty("size", event.target.value.split(",").map((part) => part.trim()))} /></>}
+                    {selectedTreeElement.type === "button" && <><label>Button size</label><input value={Array.isArray(selectedNode?.size) ? selectedNode.size.join(", ") : ""} onChange={(event) => updateSelectedProperty("size", event.target.value.split(",").map((part) => part.trim()))} /></>}
+                    <div className="inspector-section-heading">ELEMENT INFO</div>
+                    <div className="inspector-meta"><span>Type</span><strong>{selectedTreeElement.type}</strong><span>Element ID</span><strong>{selectedTreeElement.name}</strong><span>Source</span><strong>{currentFile.name}</strong></div>
+                  </>}
+                  <div className="inspector-note">Edits update the JSON source immediately. Starter properties are scaffolding, not a complete Bedrock schema validator.</div>
                 </div>
               </aside>}
             </div>
@@ -330,6 +399,28 @@ function App() {
 
 
 
+
+function getNodeAtPath(content: string, path: string): Record<string, unknown> | null {
+  try {
+    let current: unknown = JSON.parse(content);
+    for (const segment of path.split(".")) {
+      if (Array.isArray(current)) current = current[Number(segment)];
+      else if (current && typeof current === "object") current = (current as Record<string, unknown>)[segment];
+      else return null;
+    }
+    return current && typeof current === "object" && !Array.isArray(current) ? current as Record<string, unknown> : null;
+  } catch { return null; }
+}
+
+function getMutableNodeAtPath(root: unknown, segments: string[]): unknown {
+  let current = root;
+  for (const segment of segments) {
+    if (Array.isArray(current)) current = current[Number(segment)];
+    else if (current && typeof current === "object") current = (current as Record<string, unknown>)[segment];
+    else return null;
+  }
+  return current;
+}
 
 type UiTreeElement = { name: string; type: string; path: string; depth: number; labelIndex: number | null };
 
