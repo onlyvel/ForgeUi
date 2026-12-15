@@ -92,6 +92,7 @@ function App() {
   const [zoom, setZoom] = useState(100);
   const [viewportPreset, setViewportPreset] = useState("16:9");
   const [showTemplates, setShowTemplates] = useState(false);
+  const [previewFocus, setPreviewFocus] = useState(false);
   const [snapToGrid, setSnapToGrid] = useState(false);
   const [treeFilter, setTreeFilter] = useState("");
   const [saveState, setSaveState] = useState("LOCAL SESSION");
@@ -745,7 +746,7 @@ function App() {
               <button className={mobilePanel === "preview" ? "active" : ""} onClick={() => { setMobilePanel("preview"); setShowPreview(true); }}><span>03</span> Preview</button>
               <button className={mobilePanel === "inspector" ? "active" : ""} onClick={() => { setMobilePanel("inspector"); setShowInspector(true); }}><span>04</span> Inspect</button>
             </nav>
-            <div className={showPreview ? "editor-layout" : "editor-layout preview-hidden"}>
+            <div className={(showPreview ? "editor-layout" : "editor-layout preview-hidden") + (previewFocus ? " preview-focus" : "")}>
               <aside className={"file-panel mobile-panel" + (mobilePanel === "explorer" ? " mobile-active" : "")}>
                 <div className="panel-heading"><span>EXPLORER</span><div className="explorer-heading-actions"><button onClick={() => importInputRef.current?.click()} title="Import source ZIP">↑</button><button onClick={addFile} title="New file">＋</button></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div>
                 <div className="explorer-search"><span>⌕</span><input value={treeFilter} onChange={(event) => setTreeFilter(event.target.value)} placeholder="Filter files..." aria-label="Filter project files" /></div><div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
@@ -780,7 +781,7 @@ function App() {
               </section>
 
               {showPreview && <section className={"preview-panel mobile-panel" + (mobilePanel === "preview" ? " mobile-active" : "")}>
-                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><span className="viewport-chip">LANDSCAPE</span><select className="viewport-select" aria-label="Preview aspect ratio" value={viewportPreset} onChange={(event) => setViewportPreset(event.target.value)}><option value="16:9">16:9 · 1920×1080</option><option value="16:10">16:10 · 1920×1200</option><option value="4:3">4:3 · 1600×1200</option><option value="21:9">21:9 · 2560×1080</option></select><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button><button className={snapToGrid ? "snap-toggle active" : "snap-toggle"} onClick={() => setSnapToGrid((value) => !value)} title="Snap movement to an 8px grid">Snap 8</button></div></div>
+                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><button className={previewFocus ? "preview-expand-button active" : "preview-expand-button"} onClick={() => setPreviewFocus((value) => !value)} title={previewFocus ? "Exit expanded preview" : "Expand preview"}>{previewFocus ? "↙ Exit focus" : "⛶ Expand"}</button><span className="viewport-chip">LANDSCAPE</span><select className="viewport-select" aria-label="Preview aspect ratio" value={viewportPreset} onChange={(event) => setViewportPreset(event.target.value)}><option value="16:9">16:9 · 1920×1080</option><option value="16:10">16:10 · 1920×1200</option><option value="4:3">4:3 · 1600×1200</option><option value="21:9">21:9 · 2560×1080</option></select><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button><button className={snapToGrid ? "snap-toggle active" : "snap-toggle"} onClick={() => setSnapToGrid((value) => !value)} title="Snap movement to an 8px grid">Snap 8</button></div></div>
                 <div className="preview-subtitle"><span className="engine-dot" /> LIVE JSON LAYOUT <span className="sim-tag">ELEMENT PREVIEW</span></div>
                 <div className="device-stage plain-preview-stage">
                   <div className="plain-preview-canvas" style={{ aspectRatio: viewportPreset.replace(":", " / "), transform: "scale(" + zoom / 100 + ")" }}>
