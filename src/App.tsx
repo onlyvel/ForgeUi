@@ -672,7 +672,9 @@ function renderPreviewNode(
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     },
   };
-  const resizeHandle = selected && Array.isArray(node.size) ? (
+  const canResize = selected && Array.isArray(node.size) && node.size.length >= 2
+    && node.size.slice(0, 2).every((value) => typeof value === "number" || (typeof value === "string" && /^-?\\d+(\\.\\d+)?(px)?$/.test(value.trim())));
+  const resizeHandle = canResize ? (
     <span
       className="plain-resize-handle"
       role="presentation"
