@@ -53,7 +53,7 @@ function App() {
   const [activeView, setActiveView] = useState("Workspace");
   const [activeFile, setActiveFile] = useState(starterFiles[0].path);
   const [files, setFiles] = useState(starterFiles);
-  const [selectedElement, setSelectedElement] = useState("Welcome Label");
+  const [selectedElementIndex, setSelectedElementIndex] = useState(0);
   const [projectName, setProjectName] = useState("My First UI");
   const [showPreview, setShowPreview] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
@@ -83,14 +83,18 @@ function App() {
   function updateLabelInJson(property: "text" | "color", value: string) {
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
+      let index = 0;
       let updated = false;
       const visit = (node: unknown): unknown => {
         if (Array.isArray(node)) return node.map(visit);
         if (node && typeof node === "object") {
           const record = node as Record<string, unknown>;
-          if (record.type === "label" && (selectedElement === "Welcome Label" || selectedElement === "Root Panel")) {
-            updated = true;
-            return { ...record, [property]: value };
+          if (record.type === "label") {
+            const currentIndex = index++;
+            if (currentIndex === selectedElementIndex) {
+              updated = true;
+              return { ...record, [property]: value };
+            }
           }
           return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, visit(child)]));
         }
@@ -98,7 +102,7 @@ function App() {
       };
       const next = visit(parsed);
       if (!updated) {
-        setNotice("No label element found in this JSON file.");
+        setNotice("Selected label was not found in this JSON file.");
         return;
       }
       updateCurrentFile(JSON.stringify(next, null, 2));
@@ -110,18 +114,8 @@ function App() {
 
   useEffect(() => {
     try {
-      const parsed: unknown = JSON.parse(currentFile.content);
-      const findLabel = (node: unknown): Record<string, unknown> | null => {
-        if (Array.isArray(node)) {
-          for (const child of node) { const found = findLabel(child); if (found) return found; }
-        } else if (node && typeof node === "object") {
-          const record = node as Record<string, unknown>;
-          if (record.type === "label") return record;
-          for (const child of Object.values(record)) { const found = findLabel(child); if (found) return found; }
-        }
-        return null;
-      };
-      const label = findLabel(parsed);
+      const labels = collectLabelElements(currentFile.content);
+      const label = labels[Math.min(selectedElementIndex, Math.max(0, labels.length - 1))];
       if (label) {
         if (typeof label.text === "string") setPreviewText(label.text);
         if (typeof label.color === "string" && /^#[0-9a-fA-F]{6}$/.test(label.color)) setPreviewColor(label.color);
@@ -129,7 +123,7 @@ function App() {
     } catch {
       // Keep the last valid preview while the user edits incomplete JSON.
     }
-  }, [activeFile, currentFile.content]);
+  }, [activeFile, currentFile.content, selectedElementIndex]);
 
   function addFile() {
     const name = window.prompt("New file name", "new_screen.json");
@@ -232,10 +226,10 @@ function App() {
             </div>
             {showInspector && <aside className="inspector-panel">
               <div className="inspector-title"><span>INSPECTOR</span><span className="inspector-kind">LABEL</span></div>
-              <div className="inspector-content"><label>Selected element</label><button className="selected-element" onClick={() => setSelectedElement((value) => value === "Welcome Label" ? "Root Panel" : "Welcome Label")}>{selectedElement}<span>⌄</span></button>
+              <div className="inspector-content"><label>Selected element</label><select className="selected-element" value={selectedElementIndex} onChange={(event) => setSelectedElementIndex(Number(event.target.value))}>{collectLabelElements(currentFile.content).map((label, index) => <option key={label.key + index} value={index}>{label.key}</option>)}</select>
                 <label>Text content</label><input value={previewText} onChange={(event) => { setPreviewText(event.target.value); updateLabelInJson("text", event.target.value); }} />
                 <label>Text color</label><div className="color-control"><input type="color" value={previewColor} onChange={(event) => { setPreviewColor(event.target.value); updateLabelInJson("color", event.target.value); }} /><span>{previewColor.toUpperCase()}</span></div>
-                <div className="inspector-note">Inspector edits now update the first label element in the active JSON file. Preview remains a browser simulation, not an in-game capture.</div>
+                <div className="inspector-note">Inspector edits update the selected label in the active JSON file. Preview remains a browser simulation, not an in-game capture.</div>
               </div>
             </aside>}
           </>
@@ -243,6 +237,27 @@ function App() {
       </main>
     </div>
   );
+}
+
+
+function collectLabelElements(content: string): Array<Record<string, unknown> & { key: string }> {
+  try {
+    const parsed: unknown = JSON.parse(content);
+    const labels: Array<Record<string, unknown> & { key: string }> = [];
+    const visit = (node: unknown, path: string) => {
+      if (Array.isArray(node)) {
+        node.forEach((child, index) => visit(child, path ? path + "." + index : String(index)));
+      } else if (node && typeof node === "object") {
+        const record = node as Record<string, unknown>;
+        if (record.type === "label") labels.push({ ...record, key: path.split(".").pop() || "Label" });
+        Object.entries(record).forEach(([key, child]) => visit(child, path ? path + "." + key : key));
+      }
+    };
+    visit(parsed, "");
+    return labels;
+  } catch {
+    return [];
+  }
 }
 
 function Anvil() {
