@@ -1389,7 +1389,7 @@ function App() {
       return;
     }
     const name = segments[segments.length - 1];
-    const file = { name, path, kind: name.endsWith(".json") ? "JSON" : "File", content: name.endsWith(".json") ? "{\\n  \\n}" : "" };
+    const file = { name, path, kind: name.endsWith(".json") ? "JSON" : "File", content: name.endsWith(".json") ? "{\n  \n}" : "" };
     setFiles((previous) => [...previous, file]);
     openProjectFile(file.path);
     setNotice("Created " + path);
@@ -1465,12 +1465,24 @@ function App() {
     setNotice("Opened " + project.name + ".");
   }
 
-  function duplicateWorkspaceProject(project: WorkspaceProject) {
-    const copy: WorkspaceProject = { ...project, id: "project-" + crypto.randomUUID(), name: project.name + " Copy", files: JSON.parse(JSON.stringify(project.files)) as ProjectFile[], updatedAt: Date.now() };
-    const nextProjects = [...workspaceProjects, copy];
-    setWorkspaceProjects(nextProjects);
-    try { localStorage.setItem("forgeui.projects.v1", JSON.stringify({ projects: nextProjects, activeProjectId })); } catch { setNotice("Project storage is full. Export a Source ZIP backup."); return; }
-    setNotice("Duplicated " + project.name + ".");
+  async function duplicateWorkspaceProject(project: WorkspaceProject) {
+    const copy: WorkspaceProject = {
+      ...project,
+      id: "project-" + crypto.randomUUID(),
+      name: project.name + " Copy",
+      files: JSON.parse(JSON.stringify(project.files)) as ProjectFile[],
+      updatedAt: Date.now()
+    };
+    try {
+      const sourceAssets = project.id === activeProjectId ? textureAssets : await readStoredTextures(project.id);
+      await writeStoredTextures(copy.id, sourceAssets);
+      const nextProjects = [...workspaceProjects, copy];
+      localStorage.setItem("forgeui.projects.v1", JSON.stringify({ projects: nextProjects, activeProjectId }));
+      setWorkspaceProjects(nextProjects);
+      setNotice("Duplicated " + project.name + " with its texture library.");
+    } catch {
+      setNotice("Could not duplicate this project safely. Original project and textures were left unchanged.");
+    }
   }
 
   function renameWorkspaceProject(project: WorkspaceProject) {
@@ -1504,12 +1516,12 @@ function App() {
       const exportUiHints: string[] = [];
 
       for (const file of files) {
-        const path = file.path.replace(/\\/g, "/").replace(/^\/+/, "");
+        const path = file.path.replace(/\\/g, "/").replace(/^\\/+/, "");
         if (path.toLowerCase().endsWith(".json")) {
           const jsonData: unknown = JSON.parse(file.content);
           if (jsonData && typeof jsonData === "object" && !Array.isArray(jsonData)
             && "root_panel" in jsonData) {
-            exportUiHints.push(...validateUiDocument(jsonData).map((hint) => path + ": " + hint));
+            exportUiHints.push(...validateUiDocument(jsonData, textureAssets).map((hint) => path + ": " + hint));
           }
         }
         const segments = path.split("/");
@@ -1541,6 +1553,19 @@ function App() {
           fileContent = JSON.stringify(record, null, 2);
         }
         zip.file(path, fileContent);
+      }
+
+      for (const [assetPath, dataUrl] of Object.entries(textureAssets)) {
+        const path = assetPath.replace(/\\/g, "/").replace(/^\\/+/, "");
+        const segments = path.split("/");
+        if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) {
+          throw new Error("Invalid texture path: " + assetPath);
+        }
+        if (seenPaths.has(path)) throw new Error("Texture path conflicts with another pack file: " + path);
+        const match = /^data:image\\/(png|jpeg|webp);base64,([a-zA-Z0-9+/=]+)$/.exec(dataUrl);
+        if (!match) throw new Error("Unsupported texture data for " + assetPath);
+        seenPaths.add(path);
+        zip.file(path, match[2], { base64: true });
       }
 
       if (!manifestFound) throw new Error("Add a root manifest.json before exporting a .mcpack.");
