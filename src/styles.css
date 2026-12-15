@@ -1156,3 +1156,41 @@ body{
 .asset-card{grid-template-columns:minmax(0,1fr)}
 .asset-card-select{grid-column:1/-1}
 .asset-card .asset-assign{grid-column:1/-1;justify-self:stretch}
+
+
+/* Texture usage analyzer */
+.texture-analyzer{padding:12px 20px 0}
+.texture-analyzer-stats{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+}
+.texture-analyzer-stats button,.texture-broken-count{
+  display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;
+  padding:9px 10px;border:1px solid #34373c;border-radius:7px;
+  background:#202226;color:#e7e5e1;text-align:left;
+}
+.texture-analyzer-stats button{cursor:pointer}
+.texture-analyzer-stats button.active{border-color:#885039;background:#30221c}
+.texture-analyzer-stats strong,.texture-broken-count strong{
+  color:#f2eee9;font:650 17px var(--font-display);
+}
+.texture-analyzer-stats span,.texture-broken-count span{
+  color:#96999e;font:9px var(--font-ui);
+}
+.texture-broken-count.has-issues{border-color:#76513a;background:#2b211b}
+.texture-broken-count.has-issues strong{color:#f0a16f}
+.texture-broken-list{
+  display:flex;flex-direction:column;gap:7px;margin-top:9px;padding:11px;
+  border:1px solid #65412f;border-radius:7px;background:#2b201b;
+}
+.texture-broken-list>strong{color:#f1b18e;font:600 10px var(--font-ui)}
+.texture-broken-list>div{display:flex;min-width:0;flex-direction:column;gap:3px}
+.texture-broken-list code{overflow-wrap:anywhere;color:#f0d0bf;font:9px var(--font-code)}
+.texture-broken-list small{color:#b49b8c;font:9px var(--font-ui)}
+.asset-usage-count{
+  grid-column:1/-1;justify-self:start;padding:3px 6px;border:1px solid #3c4145;
+  border-radius:4px;background:#191c1f;color:#aeb5b7;font:8px var(--font-code);
+}
+@media(max-width:650px){
+  .texture-analyzer{padding:10px 11px 0}
+  .texture-analyzer-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
