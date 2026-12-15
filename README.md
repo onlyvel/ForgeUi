@@ -29,14 +29,14 @@
 
 ## 🔨 What is ForgeUi?
 
-ForgeUi is a planned development environment dedicated to **Minecraft Bedrock UI creation**.
+ForgeUi is a web-first development workspace for **Minecraft Bedrock UI creation**. It is currently an early prototype with a working editor shell, live JSON source editing, a visual layout canvas, basic diagnostics, and project exports.
 
 It brings the visual workflow and the code workflow into one place. Start with a template, build on a visual canvas, edit the underlying files directly, reuse components, and prepare the result for a resource pack.
 
 The goal is simple: **make UI creation easier to approach without putting a ceiling on what creators can build.**
 
 > [!NOTE]
-> ForgeUi is in its repository-foundation stage. The features described below are the product direction, not implemented features.
+> ForgeUi is under active development. Some workspace features are implemented in the current prototype; templates, full Bedrock schema validation, AI integrations, and advanced project management remain planned.
 
 ## 🧭 The Workshop
 
@@ -82,21 +82,24 @@ flowchart LR
     <td width="50%" valign="top">
 
 ### 🎨 Hybrid Editor
-- Visual canvas and drag-and-drop
-- Direct source editing
-- Layers and properties inspector
-- Undo, redo, and recovery
-- Shared project state
+- Live JSON source editor
+- UI hierarchy with element selection
+- Canvas element movement and numeric resizing
+- Touch-friendly multi-selection
+- Basic X/Y alignment and optional 8px snapping
+- Properties inspector and local workspace recovery
+- Undo/redo and advanced layout tools planned
 
     </td>
     <td width="50%" valign="top">
 
 ### 👁️ Preview & Validation
-- Live browser preview
-- Resolution and layout simulation
-- Interactive control simulation
-- Schema and reference checks
-- Compatibility diagnostics
+- Live browser-based layout simulation
+- Nested panel and control preview
+- JSON syntax validation
+- Basic UI structure and anchor hints
+- Full Bedrock schema and reference validation planned
+- In-game verification remains necessary
 
     </td>
   </tr>
@@ -126,11 +129,12 @@ flowchart LR
     <td width="50%" valign="top">
 
 ### 📦 Import & Export
-- Import existing UI projects
-- Export raw source files
-- Resource-pack structure generation
-- `.mcpack` packaging
-- Pre-export validation
+- Export source files as a folder-preserving ZIP
+- Basic resource-pack structure
+- `.mcpack` packaging with manifest UUID placeholder replacement
+- File-path and manifest checks before export
+- UI structure hints during export
+- Importing existing projects and full format validation planned
 
     </td>
     <td width="50%" valign="top">
@@ -191,14 +195,14 @@ The roadmap is a direction, not a promise of release dates. Milestones will move
 
 | Milestone | Focus | Status |
 |:--|:--|:--:|
-| **M1** | Core foundation and project architecture | ◻ Planned |
-| **M2** | Hybrid visual and code editor | ◻ Planned |
-| **M3** | Preview, validation, and compatibility | ◻ Planned |
+| **M1** | Core foundation and project architecture | 🟡 Prototype |
+| **M2** | Hybrid visual and code editor | 🟡 In progress |
+| **M3** | Preview and basic validation | 🟡 Prototype |
 | **M4** | Templates, components, functions, and assets | ◻ Planned |
 | **M5** | AI providers, assistant, and MCP | ◻ Planned |
-| **M6** | Import, build, raw export, and .mcpack | ◻ Planned |
+| **M6** | Import, build pipeline, and export hardening | 🟡 Partial |
 | **M7** | Desktop app and extension ecosystem | ◻ Planned |
-| **M8** | Quality, security, documentation, and release | ◻ Planned |
+| **M8** | Automated tests, security, documentation, and release | ◻ Planned |
 
 ## 🧰 Proposed Technology
 
@@ -228,17 +232,18 @@ These are candidate technologies and may change after implementation research.
 
 | Area | Status |
 |:--|:--:|
-| Repository & branding | 🟡 Foundation |
-| Product direction | 🟡 Defined |
-| Application scaffold | ⚪ Not started |
-| Visual editor | ⚪ Not started |
-| Preview & validation | ⚪ Not started |
-| AI & MCP | ⚪ Not started |
-| Import & export | ⚪ Not started |
+| Repository & branding | 🟢 Implemented |
+| Responsive application shell | 🟢 Implemented |
+| JSON source editor and hierarchy | 🟢 Prototype |
+| Visual canvas and inspector | 🟡 In progress |
+| Basic validation and preview | 🟡 Prototype |
+| Source ZIP and .mcpack export | 🟡 Basic implementation |
+| Templates, AI & MCP | ⚪ Planned |
+| Desktop application | ⚪ Planned |
 
 </div>
 
-**Current stage:** repository foundation and product planning. The application shell, editor, preview engine, AI integrations, and export pipeline have not been implemented yet. There is no public release date.
+**Current stage:** functional web prototype. The current build supports a responsive workspace, JSON editing, element hierarchy, canvas selection and positioning, basic structural hints, and source/resource-pack export. It is not yet a complete Minecraft Bedrock UI authoring environment. Full schema validation, importing, templates, reusable components, undo/redo, AI integrations, and automated compatibility testing are still outstanding. There is no public release date.
 
 ## 🤝 Contributing
 
