@@ -684,7 +684,7 @@ function renderPreviewNode(
     }
     Object.entries(record).forEach(([key, value]) => {
       if (value && typeof value === "object" && !Array.isArray(value)) {
-        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPaths, selectedPath, onSelect, onDrag, onResize));
+        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, selectedPaths, onSelect, onDrag, onResize));
       }
     });
   };
