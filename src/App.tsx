@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEve
 import JSZip from "jszip";
 
 type ProjectFile = { name: string; path: string; kind: string; content: string };
+type WorkspaceProject = { id: string; name: string; files: ProjectFile[]; activeFile: string; updatedAt: number };
 
 const starterFiles: ProjectFile[] = [
   { name: "hud_screen.json", path: "ui/hud_screen.json", kind: "JSON UI", content: `{
@@ -373,6 +374,10 @@ function App() {
   const [selectedElementPaths, setSelectedElementPaths] = useState<string[]>(["root_panel.controls.0.my_label"]);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [projectName, setProjectName] = useState("My First UI");
+  const [workspaceProjects, setWorkspaceProjects] = useState<WorkspaceProject[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState("default");
+  const [projectsReady, setProjectsReady] = useState(false);
+  const [showWorkspaceManager, setShowWorkspaceManager] = useState(false);
   const [showProjectSettings, setShowProjectSettings] = useState(false);
   const [showExportCenter, setShowExportCenter] = useState(false);
   const [showImportCenter, setShowImportCenter] = useState(false);
@@ -450,31 +455,64 @@ function App() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("forgeui.workspace.v1");
-      if (saved) {
-        const parsed = JSON.parse(saved) as { files?: ProjectFile[]; projectName?: string };
-        if (Array.isArray(parsed.files) && parsed.files.length) setFiles(parsed.files);
-        if (typeof parsed.projectName === "string") setProjectName(parsed.projectName);
-        setSaveState("RESTORED");
-        setNotice("Restored your previous local workspace.");
+      const savedProjects = localStorage.getItem("forgeui.projects.v1");
+      if (savedProjects) {
+        const parsed = JSON.parse(savedProjects) as { projects?: WorkspaceProject[]; activeProjectId?: string };
+        if (Array.isArray(parsed.projects) && parsed.projects.length) {
+          const safeProjects = parsed.projects.filter((item) => item && typeof item.id === "string" && typeof item.name === "string" && Array.isArray(item.files) && item.files.length);
+          if (safeProjects.length) {
+            const active = safeProjects.find((item) => item.id === parsed.activeProjectId) ?? safeProjects[0];
+            setWorkspaceProjects(safeProjects);
+            setActiveProjectId(active.id);
+            setProjectName(active.name);
+            setFiles(active.files);
+            setActiveFile(active.files.some((file) => file.path === active.activeFile) ? active.activeFile : active.files[0].path);
+            setSaveState("RESTORED");
+            setNotice("Restored " + safeProjects.length + " local project(s).");
+          }
+        }
+      } else {
+        const legacy = localStorage.getItem("forgeui.workspace.v1");
+        let legacyProject: { files?: ProjectFile[]; projectName?: string } = {};
+        if (legacy) legacyProject = JSON.parse(legacy) as { files?: ProjectFile[]; projectName?: string };
+        const initialFiles = Array.isArray(legacyProject.files) && legacyProject.files.length ? legacyProject.files : starterFiles;
+        const initialName = typeof legacyProject.projectName === "string" ? legacyProject.projectName : "My First UI";
+        const initial: WorkspaceProject = { id: "project-" + crypto.randomUUID(), name: initialName, files: initialFiles, activeFile: initialFiles[0].path, updatedAt: Date.now() };
+        setWorkspaceProjects([initial]);
+        setActiveProjectId(initial.id);
+        setProjectName(initial.name);
+        setFiles(initial.files);
+        setActiveFile(initial.activeFile);
+        setNotice("Your previous workspace was added to Workspace Manager.");
       }
     } catch {
-      setNotice("A previous local workspace could not be restored.");
+      setNotice("Saved projects could not be restored. Your current session remains available.");
+    } finally {
+      setProjectsReady(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!projectsReady) return;
     setSaveState("SAVING");
     const handle = window.setTimeout(() => {
       try {
+        const updated = workspaceProjects.map((project) => project.id === activeProjectId
+          ? { ...project, name: projectName, files, activeFile, updatedAt: Date.now() }
+          : project);
+        const activeExists = updated.some((project) => project.id === activeProjectId);
+        const nextProjects = activeExists ? updated : [{ id: activeProjectId, name: projectName, files, activeFile, updatedAt: Date.now() }, ...updated];
+        setWorkspaceProjects(nextProjects);
+        localStorage.setItem("forgeui.projects.v1", JSON.stringify({ projects: nextProjects, activeProjectId }));
         localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName }));
         setSaveState("SAVED LOCALLY");
       } catch {
         setSaveState("SAVE FAILED");
+        setNotice("Project storage is full or unavailable. Export a Source ZIP backup.");
       }
-    }, 350);
+    }, 450);
     return () => window.clearTimeout(handle);
-  }, [files, projectName]);
+  }, [files, projectName, activeFile, activeProjectId, projectsReady]);
 
   const filesRef = useRef(files);
   filesRef.current = files;
@@ -1249,6 +1287,62 @@ function App() {
     setNotice("Deleted " + file.path);
   }
 
+  function createWorkspaceProject() {
+    const name = "Untitled Project " + (workspaceProjects.length + 1);
+    const id = "project-" + crypto.randomUUID();
+    const next: WorkspaceProject = { id, name, files: JSON.parse(JSON.stringify(starterFiles)) as ProjectFile[], activeFile: starterFiles[0].path, updatedAt: Date.now() };
+    setWorkspaceProjects((previous) => [...previous, next]);
+    setActiveProjectId(id);
+    setProjectName(name);
+    setFiles(next.files);
+    setActiveFile(next.activeFile);
+    setSelectedElementPath("root_panel");
+    setSelectedElementPaths(["root_panel"]);
+    setUndoStack([]);
+    setRedoStack([]);
+    setShowWorkspaceManager(false);
+    setNotice("Created a new project workspace.");
+  }
+
+  function switchWorkspaceProject(project: WorkspaceProject) {
+    setActiveProjectId(project.id);
+    setProjectName(project.name);
+    setFiles(project.files);
+    setActiveFile(project.files.some((file) => file.path === project.activeFile) ? project.activeFile : project.files[0].path);
+    setSelectedElementPath("root_panel");
+    setSelectedElementPaths(["root_panel"]);
+    setUndoStack([]);
+    setRedoStack([]);
+    setShowWorkspaceManager(false);
+    setNotice("Opened " + project.name + ".");
+  }
+
+  function duplicateWorkspaceProject(project: WorkspaceProject) {
+    const copy: WorkspaceProject = { ...project, id: "project-" + crypto.randomUUID(), name: project.name + " Copy", files: JSON.parse(JSON.stringify(project.files)) as ProjectFile[], updatedAt: Date.now() };
+    setWorkspaceProjects((previous) => [...previous, copy]);
+    setNotice("Duplicated " + project.name + ".");
+  }
+
+  function renameWorkspaceProject(project: WorkspaceProject) {
+    const nextName = window.prompt("Rename project", project.name)?.trim();
+    if (!nextName || nextName === project.name) return;
+    setWorkspaceProjects((previous) => previous.map((item) => item.id === project.id ? { ...item, name: nextName, updatedAt: Date.now() } : item));
+    if (activeProjectId === project.id) setProjectName(nextName);
+    setNotice("Renamed project to " + nextName + ".");
+  }
+
+  function deleteWorkspaceProject(project: WorkspaceProject) {
+    if (workspaceProjects.length <= 1) {
+      setNotice("Keep at least one project in Workspace Manager.");
+      return;
+    }
+    if (!window.confirm("Delete " + project.name + "? Its saved project files cannot be recovered.")) return;
+    const remaining = workspaceProjects.filter((item) => item.id !== project.id);
+    setWorkspaceProjects(remaining);
+    if (activeProjectId === project.id) switchWorkspaceProject(remaining[0]);
+    setNotice("Deleted " + project.name + ".");
+  }
+
   async function downloadMcpack() {
     try {
       const zip = new JSZip();
@@ -1431,11 +1525,11 @@ function App() {
 
       <main className="workbench">
         <header className="workbench-topbar">
-          <div className="topbar-brand"><span className="mini-anvil"><Anvil /></span><strong>ForgeUi</strong><span className="topbar-slash">/</span><span className="topbar-project">Workspace</span></div>
+          <div className="topbar-brand"><span className="mini-anvil"><Anvil /></span><strong>ForgeUi</strong><span className="topbar-slash">/</span><button className="topbar-project-switch" onClick={() => setShowWorkspaceManager(true)}>{projectName} <span>⌄</span></button></div>
           <div className="topbar-actions">
             <span className="save-state"><i /> {saveState}</span>
             <button className="topbar-button" onClick={openProjectSettings}>Project settings</button><button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
-            <button className="topbar-button" onClick={() => { try { localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName })); setSaveState("SAVED LOCALLY"); setNotice("Workspace saved to this browser."); } catch { setSaveState("SAVE FAILED"); } }}>Save</button>
+            <button className="topbar-button" onClick={() => { try { const updated = workspaceProjects.map((project) => project.id === activeProjectId ? { ...project, name: projectName, files, activeFile, updatedAt: Date.now() } : project); const next = updated.some((project) => project.id === activeProjectId) ? updated : [{ id: activeProjectId, name: projectName, files, activeFile, updatedAt: Date.now() }, ...updated]; setWorkspaceProjects(next); localStorage.setItem("forgeui.projects.v1", JSON.stringify({ projects: next, activeProjectId })); localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName })); setSaveState("SAVED LOCALLY"); setNotice("Project saved locally."); } catch { setSaveState("SAVE FAILED"); } }}>Save</button>
             <button className="topbar-button" onClick={() => importInputRef.current?.click()}>Import ZIP</button>
             <button className="topbar-button" onClick={downloadProject}>Source ZIP</button><button className="export-button" onClick={() => setShowExportCenter(true)}><Icon>↓</Icon> Export Center</button>
           </div>
@@ -1663,6 +1757,18 @@ function App() {
                   </aside>
                 </div>
                 <div className="template-dialog-foot"><span>SUPPORTED</span><p>PNG · JPG · WEBP. Assets are stored locally in this browser and included in Source ZIP and .mcpack exports.</p></div>
+              </section>
+            </div>}
+            {showWorkspaceManager && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowWorkspaceManager(false); }}>
+              <section className="template-dialog workspace-manager-dialog" role="dialog" aria-modal="true" aria-labelledby="workspace-manager-title">
+                <div className="template-dialog-head"><div><span className="template-kicker">LOCAL PROJECT LIBRARY</span><h2 id="workspace-manager-title">Workspace Manager</h2><p>Switch between independent project files saved in this browser.</p></div><button className="template-close" onClick={() => setShowWorkspaceManager(false)} aria-label="Close workspace manager">×</button></div>
+                <div className="workspace-manager-toolbar"><span>{workspaceProjects.length} PROJECT{workspaceProjects.length === 1 ? "" : "S"}</span><button className="export-button" onClick={createWorkspaceProject}>＋ New project</button></div>
+                <div className="workspace-project-list">{workspaceProjects.map((project) => <article className={"workspace-project-card" + (project.id === activeProjectId ? " current" : "")} key={project.id}>
+                  <div className="workspace-project-icon"><Anvil /></div>
+                  <div className="workspace-project-info"><strong>{project.name}</strong><span>{project.files.length} files · Updated {new Date(project.updatedAt).toLocaleDateString()}</span><small>{project.files.some((file) => file.path === "manifest.json") ? "RESOURCE PACK" : "SOURCE PROJECT"}</small></div>
+                  <div className="workspace-project-actions"><button onClick={() => switchWorkspaceProject(project)}>{project.id === activeProjectId ? "Current" : "Open"}</button><button title="Duplicate project" onClick={() => duplicateWorkspaceProject(project)}>⧉</button><button title="Rename project" onClick={() => renameWorkspaceProject(project)}>✎</button><button title="Delete project" onClick={() => deleteWorkspaceProject(project)}>×</button></div>
+                </article>)}</div>
+                <div className="workspace-manager-note">Project files are saved separately in this browser. Texture assets currently use a shared local library across projects. Export a Source ZIP for an independent backup.</div>
               </section>
             </div>}
             {showImportCenter && importReport && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowImportCenter(false); }}>
