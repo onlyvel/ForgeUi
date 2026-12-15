@@ -80,6 +80,42 @@ function App() {
     setNotice("Unsaved changes in " + currentFile.name);
   }
 
+  function addLabelToJson() {
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        setNotice("The active JSON must have an object at its root.");
+        return;
+      }
+      const root = parsed as Record<string, unknown>;
+      let panel = root.root_panel;
+      if (!panel || typeof panel !== "object" || Array.isArray(panel)) {
+        setNotice("No root_panel found. Open hud_screen.json to add a label.");
+        return;
+      }
+      const panelRecord = panel as Record<string, unknown>;
+      if (!Array.isArray(panelRecord.controls)) panelRecord.controls = [];
+      const controls = panelRecord.controls as unknown[];
+      const existingNames = new Set<string>();
+      const collectNames = (node: unknown) => {
+        if (Array.isArray(node)) node.forEach(collectNames);
+        else if (node && typeof node === "object") Object.entries(node as Record<string, unknown>).forEach(([key, value]) => { existingNames.add(key); collectNames(value); });
+      };
+      collectNames(parsed);
+      let number = 1;
+      while (existingNames.has("label_" + number)) number++;
+      const key = "label_" + number;
+      controls.push({ [key]: { type: "label", text: "New Label", color: "#FFFFFF", anchor_from: "center", anchor_to: "center" } });
+      updateCurrentFile(JSON.stringify(parsed, null, 2));
+      setSelectedElementIndex(collectLabelElements(JSON.stringify(parsed)).length - 1);
+      setPreviewText("New Label");
+      setPreviewColor("#FFFFFF");
+      setNotice("Added " + key + " to " + currentFile.name);
+    } catch {
+      setNotice("Fix the JSON syntax before adding an element.");
+    }
+  }
+
   function updateLabelInJson(property: "text" | "color", value: string) {
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
@@ -225,11 +261,11 @@ function App() {
               <div className="dock-right"><button onClick={() => setShowInspector((value) => !value)}>{showInspector ? "Hide inspector" : "Show inspector"}</button><span>CORE ENGINE PREVIEW</span></div>
             </div>
             {showInspector && <aside className="inspector-panel">
-              <div className="inspector-title"><span>INSPECTOR</span><span className="inspector-kind">LABEL</span></div>
+              <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={addLabelToJson} title="Add label">＋ Add label</button></div>
               <div className="inspector-content"><label>Selected element</label><select className="selected-element" value={selectedElementIndex} onChange={(event) => setSelectedElementIndex(Number(event.target.value))}>{collectLabelElements(currentFile.content).map((label, index) => <option key={label.key + index} value={index}>{label.key}</option>)}</select>
                 <label>Text content</label><input value={previewText} onChange={(event) => { setPreviewText(event.target.value); updateLabelInJson("text", event.target.value); }} />
                 <label>Text color</label><div className="color-control"><input type="color" value={previewColor} onChange={(event) => { setPreviewColor(event.target.value); updateLabelInJson("color", event.target.value); }} /><span>{previewColor.toUpperCase()}</span></div>
-                <div className="inspector-note">Inspector edits update the selected label in the active JSON file. Preview remains a browser simulation, not an in-game capture.</div>
+                <div className="inspector-note">Add labels directly to hud_screen.json, then edit the selected element here. Preview is a browser simulation, not an in-game capture.</div>
               </div>
             </aside>}
           </>
