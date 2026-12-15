@@ -100,6 +100,29 @@ function App() {
   const [redoStack, setRedoStack] = useState<string[]>([]);
   const lastHistoryAtRef = useRef(0);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  const previewCanvasRef = useRef<HTMLDivElement | null>(null);
+  const [previewScale, setPreviewScale] = useState(1);
+  const previewResolution = viewportPreset === "16:10"
+    ? { width: 1920, height: 1200 }
+    : viewportPreset === "4:3"
+      ? { width: 1600, height: 1200 }
+      : viewportPreset === "21:9"
+        ? { width: 2560, height: 1080 }
+        : { width: 1920, height: 1080 };
+
+  useEffect(() => {
+    const canvas = previewCanvasRef.current;
+    if (!canvas) return;
+    const measure = () => {
+      const widthScale = canvas.clientWidth / previewResolution.width;
+      const heightScale = canvas.clientHeight / previewResolution.height;
+      setPreviewScale(Math.max(0.01, Math.min(widthScale, heightScale)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [previewResolution.width, previewResolution.height, previewFocus, mobilePanel, showPreview]);
 
   useEffect(() => {
     try {
@@ -336,7 +359,7 @@ function App() {
       const offset = Array.isArray(record.offset) ? record.offset : [0, 0];
       const currentX = Number.parseFloat(String(offset[0] ?? 0)) || 0;
       const currentY = Number.parseFloat(String(offset[1] ?? 0)) || 0;
-      const scale = 100 / zoom;
+      const scale = 100 / (zoom * previewScale);
       const nextX = currentX + deltaX * scale;
       const nextY = currentY + deltaY * scale;
       record.offset = snapToGrid
@@ -365,7 +388,7 @@ function App() {
       const width = readDimension(size[0]);
       const height = readDimension(size[1]);
       if (width === null || height === null) return;
-      const scale = 100 / zoom;
+      const scale = 100 / (zoom * previewScale);
       const nextWidth = Math.max(8, Math.round((width + deltaX * scale) * 100) / 100);
       const nextHeight = Math.max(8, Math.round((height + deltaY * scale) * 100) / 100);
       size[0] = typeof size[0] === "string" ? nextWidth + (size[0].trim().endsWith("px") ? "px" : "") : nextWidth;
@@ -784,7 +807,8 @@ function App() {
                 <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><button className={previewFocus ? "preview-expand-button active" : "preview-expand-button"} onClick={() => setPreviewFocus((value) => !value)} title={previewFocus ? "Exit expanded preview" : "Expand preview"}>{previewFocus ? "↙ Exit focus" : "⛶ Expand"}</button><span className="viewport-chip">LANDSCAPE</span><select className="viewport-select" aria-label="Preview aspect ratio" value={viewportPreset} onChange={(event) => setViewportPreset(event.target.value)}><option value="16:9">16:9 · 1920×1080</option><option value="16:10">16:10 · 1920×1200</option><option value="4:3">4:3 · 1600×1200</option><option value="21:9">21:9 · 2560×1080</option></select><button onClick={() => setZoom((value) => Math.max(25, value - 5))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(250, value + 5))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button><button className={snapToGrid ? "snap-toggle active" : "snap-toggle"} onClick={() => setSnapToGrid((value) => !value)} title="Snap movement to an 8px grid">Snap 8</button></div></div>
                 <div className="preview-subtitle"><span className="engine-dot" /> LIVE JSON LAYOUT <span className="sim-tag">ELEMENT PREVIEW</span></div>
                 <div className="device-stage plain-preview-stage">
-                  <div className="plain-preview-canvas" style={{ aspectRatio: viewportPreset.replace(":", " / "), transform: "scale(" + zoom / 100 + ")" }}>
+                  <div ref={previewCanvasRef} className="plain-preview-canvas" style={{ aspectRatio: viewportPreset.replace(":", " / ") }}>
+                    <div className="plain-preview-logical" style={{ width: previewResolution.width, height: previewResolution.height, transform: "scale(" + (previewScale * zoom / 100) + ")" }}>
                     {(() => {
                       const rootNode = getNodeAtPath(currentFile.content, "root_panel");
                       return rootNode
@@ -795,6 +819,7 @@ function App() {
                           }, (path, deltaX, deltaY) => moveElementBy(path, deltaX, deltaY), (path, deltaX, deltaY) => resizeElementBy(path, deltaX, deltaY), true)
                         : <div className="plain-preview-empty">No root_panel found in this UI file.</div>;
                     })()}
+                    </div>
                   </div>
                 </div>
                 <div className="preview-legend"><i /> Plain layout canvas <span>·</span> Select elements directly to edit properties</div>
