@@ -674,3 +674,20 @@ body{
   opacity:.9;
 }
 .plain-sim-panel,.plain-sim-label,.plain-sim-button,.plain-sim-image{overflow:visible}
+
+
+/* Multi-selection and alignment controls */
+.multi-selection-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:34px;padding:0 9px;border:1px solid #62402e;border-radius:6px;
+  background:#2b1d17;color:#ffad8c;font:600 9px var(--font-code);
+}
+.multi-selection-bar span{color:#b8a092;font:9px var(--font-ui)}
+.multi-align-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.multi-align-row button{
+  min-height:34px;border:1px solid #3a3c40;border-radius:6px;
+  background:#222428;color:#d4d5d2;font:600 10px var(--font-ui);
+}
+.multi-align-row button:disabled{opacity:.38;cursor:not-allowed}
+.multi-align-row button:not(:disabled):hover{border-color:var(--orange);color:#ffab8b}
+.multi-selection-hint{margin:0;color:#888b8f;font:9px/1.55 var(--font-ui)}
