@@ -1516,7 +1516,7 @@ function App() {
       const exportUiHints: string[] = [];
 
       for (const file of files) {
-        const path = file.path.replace(/\\/g, "/").replace(/^\\/+/, "");
+        const path = file.path.replace(/\\/g, "/").replace(/^\/+/, "");
         if (path.toLowerCase().endsWith(".json")) {
           const jsonData: unknown = JSON.parse(file.content);
           if (jsonData && typeof jsonData === "object" && !Array.isArray(jsonData)
@@ -1556,13 +1556,13 @@ function App() {
       }
 
       for (const [assetPath, dataUrl] of Object.entries(textureAssets)) {
-        const path = assetPath.replace(/\\/g, "/").replace(/^\\/+/, "");
+        const path = assetPath.replace(/\\/g, "/").replace(/^\/+/, "");
         const segments = path.split("/");
         if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) {
           throw new Error("Invalid texture path: " + assetPath);
         }
         if (seenPaths.has(path)) throw new Error("Texture path conflicts with another pack file: " + path);
-        const match = /^data:image\\/(png|jpeg|webp);base64,([a-zA-Z0-9+/=]+)$/.exec(dataUrl);
+        const match = /^data:image\/(png|jpeg|webp);base64,([a-zA-Z0-9+/=]+)$/.exec(dataUrl);
         if (!match) throw new Error("Unsupported texture data for " + assetPath);
         seenPaths.add(path);
         zip.file(path, match[2], { base64: true });
