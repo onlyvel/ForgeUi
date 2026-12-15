@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+  <title id="title">ForgeUi - Minecraft Bedrock UI Development Platform</title>
+  <desc id="desc">A dark graphite banner with a copper anvil emblem and ForgeUi wordmark.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111820"/>
+      <stop offset="1" stop-color="#202b35"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd08a"/>
+      <stop offset=".48" stop-color="#d88945"/>
+      <stop offset="1" stop-color="#9d512d"/>
+    </linearGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#91a4b5" stroke-opacity=".08" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#d88945" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#d88945" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="520" rx="28" fill="url(#bg)"/>
+  <rect width="1600" height="520" rx="28" fill="url(#grid)"/>
+  <circle cx="330" cy="255" r="290" fill="url(#glow)"/>
+  <circle cx="1390" cy="80" r="240" fill="url(#glow)" opacity=".45"/>
+  <g transform="translate(178 142)">
+    <path d="M70 34h190l-16 54H92z" fill="url(#metal)" stroke="#ffdda9" stroke-opacity=".65" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M105 88h116l-18 88H124z" fill="#b86b39" stroke="#f4b56f" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M116 176h96l39 44H76z" fill="url(#metal)" stroke="#ffdda9" stroke-opacity=".7" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M90 220h151l-17 28H107z" fill="#8f4b2d" opacity=".95"/>
+    <path d="M151 18h28v16h-28z" fill="#f6c27f" opacity=".9"/>
+  </g>
+  <g fill="#f3f5f7" font-family="Inter,Segoe UI,Arial,sans-serif">
+    <text x="510" y="250" font-size="104" font-weight="750" letter-spacing="-5">Forge<tspan fill="#e5a15d">Ui</tspan></text>
+    <text x="518" y="310" font-size="27" font-weight="500" letter-spacing="5" fill="#b8c4ce">MINECRAFT BEDROCK UI DEVELOPMENT</text>
+    <text x="518" y="374" font-size="23" fill="#9eabb6">Design. Build. Preview. Export.</text>
+  </g>
+  <g fill="none" stroke="#d88945" stroke-opacity=".55" stroke-width="2">
+    <path d="M1260 360h170l32-32h70"/>
+    <path d="M1310 392h105l28-28h105"/>
+    <circle cx="1260" cy="360" r="5" fill="#d88945"/>
+    <circle cx="1545" cy="332" r="5" fill="#d88945"/>
+  </g>
+  <rect x="2" y="2" width="1596" height="516" rx="26" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="2"/>
+</svg>
