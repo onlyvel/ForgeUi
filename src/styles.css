@@ -766,3 +766,8 @@ body{
     aspect-ratio:16 / 9;
   }
 }
+
+
+.editor-toolbar button:disabled{
+  opacity:.35;cursor:not-allowed;border-color:#303237;color:#77797d;
+}
