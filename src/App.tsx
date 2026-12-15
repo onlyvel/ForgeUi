@@ -377,6 +377,9 @@ function App() {
   const [packDescription, setPackDescription] = useState("A Minecraft Bedrock UI project");
   const [packVersion, setPackVersion] = useState("1.0.0");
   const [minEngineVersion, setMinEngineVersion] = useState("1.21.0");
+  const [headerUuid, setHeaderUuid] = useState("00000000-0000-4000-8000-000000000001");
+  const [moduleUuid, setModuleUuid] = useState("00000000-0000-4000-8000-000000000002");
+
 
   const [showPreview, setShowPreview] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
@@ -524,6 +527,9 @@ function App() {
         if (typeof header.description === "string") setPackDescription(header.description);
         if (Array.isArray(header.version) && header.version.length === 3) setPackVersion(header.version.join("."));
         if (Array.isArray(header.min_engine_version) && header.min_engine_version.length === 3) setMinEngineVersion(header.min_engine_version.join("."));
+        if (typeof header.uuid === "string") setHeaderUuid(header.uuid);
+        const firstModule = Array.isArray(manifest.modules) ? manifest.modules[0] : null;
+        if (firstModule && typeof firstModule === "object" && !Array.isArray(firstModule) && typeof (firstModule as Record<string, unknown>).uuid === "string") setModuleUuid((firstModule as Record<string, unknown>).uuid as string);
       } catch {
         setNotice("manifest.json is invalid. Fix its JSON before editing metadata.");
       }
@@ -544,10 +550,11 @@ function App() {
       const numbers = parts.map(Number);
       return numbers.every((part) => Number.isSafeInteger(part) && part >= 0) ? numbers : null;
     };
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     const version = parseVersion(packVersion);
     const engine = parseVersion(minEngineVersion);
-    if (!projectName.trim() || !packDescription.trim() || !version || !engine) {
-      setNotice("Enter a project name, description, and valid three-part versions (for example 1.21.0).");
+    if (!projectName.trim() || !packDescription.trim() || !version || !engine || !uuidPattern.test(headerUuid) || !uuidPattern.test(moduleUuid)) {
+      setNotice("Check the project name, description, UUIDs, and three-part versions (for example 1.21.0).");
       return;
     }
     try {
@@ -557,10 +564,10 @@ function App() {
       header.name = projectName.trim();
       header.description = packDescription.trim();
       header.version = version;
-      header.min_engine_version = engine;
+      header.min_engine_version = engine;\n      header.uuid = headerUuid;
       if (Array.isArray(manifest.modules)) {
         manifest.modules = manifest.modules.map((module) => module && typeof module === "object" && !Array.isArray(module)
-          ? { ...(module as Record<string, unknown>), version }
+          ? { ...(module as Record<string, unknown>), version, ...(manifest.modules && manifest.modules.indexOf(module) === 0 ? { uuid: moduleUuid } : {}) }
           : module);
       }
       setFiles((previous) => previous.map((file) => file.path === manifestFile.path ? { ...file, content: JSON.stringify(manifest, null, 2) } : file));
@@ -1578,7 +1585,7 @@ function App() {
                   <label>Project name<input value={projectName} onChange={(event) => setProjectName(event.target.value)} placeholder="My Bedrock UI Pack" /></label>
                   <label>Pack description<textarea value={packDescription} onChange={(event) => setPackDescription(event.target.value)} rows={3} placeholder="Describe your resource pack" /></label>
                   <div className="project-settings-row"><label>Pack version<input value={packVersion} onChange={(event) => setPackVersion(event.target.value)} placeholder="1.0.0" /></label><label>Minimum engine version<input value={minEngineVersion} onChange={(event) => setMinEngineVersion(event.target.value)} placeholder="1.21.0" /></label></div>
-                  <div className="project-settings-note"><strong>UUID handling</strong><span>Existing UUIDs are preserved. Export creates fresh UUIDs only for the starter placeholders.</span></div>
+                  <div className="project-settings-row"><label>Header UUID<input value={headerUuid} onChange={(event) => setHeaderUuid(event.target.value)} spellCheck={false} /></label><label>Resource module UUID<input value={moduleUuid} onChange={(event) => setModuleUuid(event.target.value)} spellCheck={false} /></label></div><div className="project-settings-note"><strong>UUID format</strong><span>Use valid UUID values. UUIDs are stored in manifest.json and retained during export.</span></div>
                 </div>
                 <div className="template-dialog-foot project-settings-actions"><span>MANIFEST.JSON</span><button className="export-button" onClick={applyProjectSettings}>Apply settings</button></div>
               </section>
