@@ -422,7 +422,7 @@ function App() {
       const zip = new JSZip();
       const seenPaths = new Set<string>();
       for (const file of files) {
-        const path = file.path.replace(/\\\\/g, "/").replace(/^\\/+/, "");
+        const path = file.path.replaceAll("\\\\", "/").replace(/^\/+/, "");
         const segments = path.split("/");
         if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) {
           throw new Error("Invalid source path: " + file.path);
