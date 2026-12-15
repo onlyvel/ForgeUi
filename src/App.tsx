@@ -246,11 +246,11 @@ function App() {
     if (!isJson) return { label: "Text file", detail: "No JSON validation needed", ok: true, warnings: [] as string[] };
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
-      const warnings = isUiDocument ? validateUiDocument(parsed) : [];
+      const warnings = isUiDocument ? validateUiDocument(parsed, textureAssets) : [];
       return {
-        label: warnings.length ? "JSON with hints" : "Valid JSON",
+        label: warnings.some((item) => item.startsWith("ERROR:")) ? "Validation errors" : warnings.length ? "Needs review" : "Valid JSON",
         detail: warnings.length ? warnings.length + " structure hint(s)" : isUiDocument ? "Syntax and UI structure passed" : "JSON syntax passed",
-        ok: true,
+        ok: !warnings.some((item) => item.startsWith("ERROR:")),
         warnings
       };
     } catch (error) {
@@ -261,7 +261,7 @@ function App() {
         warnings: [] as string[]
       };
     }
-  }, [currentFile, isJson, isUiDocument]);
+  }, [currentFile, isJson, isUiDocument, textureAssets]);
 
   function createFromTemplate(template: { id: string; name: string; description: string; content: string }) {
     const basePath = "ui/" + template.id + ".json";
@@ -1106,25 +1106,25 @@ function App() {
 
 
 
-function validateUiDocument(parsed: unknown): string[] {
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return ["The document root must be a JSON object."];
-  }
+function validateUiDocument(parsed: unknown, textureAssets: Record<string, string> = {}): string[] {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return ["ERROR: Document root must be a JSON object."];
   const root = parsed as Record<string, unknown>;
-  const warnings: string[] = [];
-  const validAnchors = new Set([
-    "top_left","top_middle","top_right","left_middle","center",
-    "right_middle","bottom_left","bottom_middle","bottom_right"
-  ]);
-  if (typeof root.namespace !== "string" || !root.namespace.trim()) {
-    warnings.push("Missing or empty namespace.");
-  }
+  const issues: string[] = [];
+  const anchors = new Set(["top_left","top_middle","top_right","left_middle","center","right_middle","bottom_left","bottom_middle","bottom_right"]);
+  const allowed = new Set(["type","size","offset","anchor_from","anchor_to","controls","text","color","font_size","font_type","text_alignment","line_height","texture","alpha","background_color","layer","clip_direction","property_bag","enabled","visible","ignored","tiled","fill","uv","uv_size","nine_slice","max_size","min_size","locked_control","bindings","$focus_override","$pressed_button_name"]);
+  if (typeof root.namespace !== "string" || !root.namespace.trim()) issues.push("WARNING: Missing or empty namespace.");
   const rootPanel = root.root_panel;
   if (!rootPanel || typeof rootPanel !== "object" || Array.isArray(rootPanel)) {
-    warnings.push("Missing root_panel object.");
-    return warnings;
+    issues.push("ERROR: Missing root_panel object.");
+    return issues;
   }
-  const visit = (value: unknown, path: string) => {
+  if ((rootPanel as Record<string, unknown>).type !== "panel") issues.push("ERROR: root_panel must have type 'panel'.");
+  const basenameIndex = new Map<string, string[]>();
+  Object.keys(textureAssets).forEach((path) => {
+    const name = path.split("/").pop()?.toLowerCase() ?? path.toLowerCase();
+    basenameIndex.set(name, [...(basenameIndex.get(name) ?? []), path]);
+  });
+  const visit = (value: unknown, path: string): void => {
     if (Array.isArray(value)) {
       value.forEach((child, index) => visit(child, path + "[" + index + "]"));
       return;
@@ -1133,37 +1133,38 @@ function validateUiDocument(parsed: unknown): string[] {
     const record = value as Record<string, unknown>;
     if (typeof record.type === "string") {
       const type = record.type.toLowerCase();
-      if (!["panel","label","image","button"].includes(type)) {
-        warnings.push(path + ": control type '" + type + "' is not rendered by the preview yet.");
-      }
-      if (type === "label" && typeof record.text !== "string") {
-        warnings.push(path + ": label is missing text.");
-      }
-      if (type === "image" && typeof record.texture !== "string") {
-        warnings.push(path + ": image is missing a texture reference.");
-      }
-      if (record.size !== undefined && (!Array.isArray(record.size) || record.size.length < 2)) {
-        warnings.push(path + ": size should contain width and height.");
-      }
-      if (record.offset !== undefined && (!Array.isArray(record.offset) || record.offset.length < 2)) {
-        warnings.push(path + ": offset should contain X and Y.");
-      }
-      for (const anchorKey of ["anchor_from","anchor_to"]) {
-        if (record[anchorKey] !== undefined && (typeof record[anchorKey] !== "string" || !validAnchors.has(record[anchorKey] as string))) {
-          warnings.push(path + ": invalid " + anchorKey + " value.");
+      if (!["panel","label","image","button"].includes(type)) issues.push("WARNING: " + path + " uses '" + type + "', which the current preview does not render.");
+      Object.keys(record).forEach((key) => {
+        if (!allowed.has(key)) issues.push("REVIEW: " + path + "." + key + " is not in the common property reference. It may still be a valid custom Bedrock property.");
+      });
+      if (type === "label" && typeof record.text !== "string") issues.push("ERROR: " + path + " label needs a text string.");
+      if (type === "image" && (typeof record.texture !== "string" || !record.texture.trim())) issues.push("ERROR: " + path + " image needs a texture reference.");
+      if (typeof record.texture === "string" && record.texture.trim() && Object.keys(textureAssets).length) {
+        const ref = record.texture.trim();
+        if (!Object.prototype.hasOwnProperty.call(textureAssets, ref)) {
+          const matches = basenameIndex.get(ref.split("/").pop()?.toLowerCase() ?? ref.toLowerCase()) ?? [];
+          if (matches.length === 0) issues.push("WARNING: " + path + " texture '" + ref + "' is not present in the imported asset library.");
+          else if (matches.length > 1) issues.push("REVIEW: " + path + " texture '" + ref + "' matches multiple imported files.");
         }
       }
-      if (record.controls !== undefined && !Array.isArray(record.controls) && (typeof record.controls !== "object" || record.controls === null)) {
-        warnings.push(path + ": controls should be an array or object.");
+      if (record.size !== undefined) {
+        if (!Array.isArray(record.size) || record.size.length < 2) issues.push("ERROR: " + path + " size must contain width and height.");
+        else record.size.slice(0, 2).forEach((dimension, index) => {
+          if (typeof dimension === "number" && (!Number.isFinite(dimension) || dimension < 0)) issues.push("ERROR: " + path + " size[" + index + "] must be a non-negative number.");
+          else if (typeof dimension !== "number" && (typeof dimension !== "string" || !dimension.trim())) issues.push("ERROR: " + path + " size[" + index + "] must be a number or non-empty string.");
+        });
       }
+      if (record.offset !== undefined && (!Array.isArray(record.offset) || record.offset.length < 2 || record.offset.slice(0, 2).some((item) => typeof item !== "number" && typeof item !== "string"))) issues.push("ERROR: " + path + " offset must contain X and Y values.");
+      for (const key of ["anchor_from","anchor_to"]) if (record[key] !== undefined && (typeof record[key] !== "string" || !anchors.has(record[key] as string))) issues.push("ERROR: " + path + " has an invalid " + key + " value.");
+      if (record.alpha !== undefined && (typeof record.alpha !== "number" || !Number.isFinite(record.alpha) || record.alpha < 0 || record.alpha > 1)) issues.push("ERROR: " + path + " alpha must be between 0 and 1.");
+      if (record.font_size !== undefined && !(typeof record.font_size === "number" && Number.isFinite(record.font_size) && record.font_size > 0) && !(typeof record.font_size === "string" && record.font_size.trim())) issues.push("ERROR: " + path + " font_size must be a positive number or non-empty string.");
+      if (record.color !== undefined && typeof record.color === "string" && !/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(record.color) && !/^(white|black|red|green|blue|yellow|orange|gray|grey|transparent)$/i.test(record.color)) issues.push("REVIEW: " + path + " color format is not a recognized CSS color. Bedrock may use a different format.");
+      if (record.controls !== undefined && (!Array.isArray(record.controls) && (typeof record.controls !== "object" || record.controls === null))) issues.push("ERROR: " + path + " controls must be an array or object.");
     }
     Object.entries(record).forEach(([key, child]) => visit(child, path ? path + "." + key : key));
   };
-  if ((rootPanel as Record<string, unknown>).type !== "panel") {
-    warnings.push("root_panel should use type 'panel'.");
-  }
   visit(rootPanel, "root_panel");
-  return [...new Set(warnings)].slice(0, 30);
+  return [...new Set(issues)].slice(0, 60);
 }
 
 function getAnchoredElementStyle(node: Record<string, unknown> | null): Record<string, string> {
