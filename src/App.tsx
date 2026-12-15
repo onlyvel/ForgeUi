@@ -448,7 +448,7 @@ function App() {
               </section>
 
               {showPreview && <section className={"preview-panel mobile-panel" + (mobilePanel === "preview" ? " mobile-active" : "")}>
-                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><span className="viewport-chip">CANVAS</span><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button></div></div>
+                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><span className="viewport-chip">CANVAS</span><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button></div></div>
                 <div className="preview-subtitle"><span className="engine-dot" /> LIVE JSON LAYOUT <span className="sim-tag">ELEMENT PREVIEW</span></div>
                 <div className="device-stage plain-preview-stage">
                   <div className="plain-preview-canvas" style={{ transform: "scale(" + zoom / 100 + ")" }}>
