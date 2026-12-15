@@ -300,3 +300,23 @@ button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
   .element-tree{max-height:180px;overflow:auto}
   .element-tree-row{height:34px}
 }
+
+
+/* Interactive element system */
+.element-create-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.element-create-grid button,.element-action-row button{
+  min-height:36px;border:1px solid #3a3c40;border-radius:5px;background:#222428;
+  color:#d4d5d2;font-size:10px;text-align:left;padding:0 9px;transition:border-color .15s,background .15s;
+}
+.element-create-grid button:hover,.element-action-row button:hover{border-color:var(--orange);background:#2a211d;color:#ffab8b}
+.selected-element-name{
+  min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:0 9px;border:1px solid #3a3c40;border-radius:5px;background:#141619;color:#eee;font-size:10px;
+}
+.selected-element-name span{color:#f08a61;font:8px "IBM Plex Mono",monospace;text-transform:uppercase}
+.element-action-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.element-action-row .danger-action{color:#e39a87;border-color:#59372f}
+.element-action-row .danger-action:hover{background:#321e1a;border-color:#b65b43;color:#ffb09a}
+@media(max-width:650px){
+  .element-create-grid button,.element-action-row button{min-height:42px}
+}
