@@ -498,7 +498,7 @@ function App() {
         checks.push({ title: "Manifest JSON", detail: "manifest.json contains invalid JSON.", status: "FAIL" });
       }
     }
-    const paths = files.map((file) => file.path.replace(/\\\\/g, "/").replace(/^\\/+/, ""));
+    const paths = files.map((file) => file.path.replace(/\\/g, "/").replace(/^\/+/, ""));
     const duplicates = paths.filter((path, index) => paths.indexOf(path) !== index);
     const unsafe = paths.some((path) => !path || path.split("/").some((segment) => !segment || segment === "." || segment === ".."));
     checks.push({ title: "Project file paths", detail: unsafe ? "One or more file paths are invalid." : duplicates.length ? "Duplicate file paths were found." : files.length + " project files have unique, safe paths.", status: unsafe || duplicates.length ? "FAIL" : "PASS" });
