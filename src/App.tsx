@@ -496,7 +496,10 @@ function getAnchoredElementStyle(node: Record<string, unknown> | null): Record<s
 
 function toCssLength(value: unknown): string {
   if (typeof value === "number" && Number.isFinite(value)) return value + "px";
-  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "string" && value.trim()) {
+    const trimmed = value.trim();
+    return /^-?\\d+(\\.\\d+)?$/.test(trimmed) ? trimmed + "px" : trimmed;
+  }
   return "0px";
 }
 
