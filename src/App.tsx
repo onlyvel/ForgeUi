@@ -796,6 +796,10 @@ function App() {
   }
 
   function updateSelectedButtonLabel(value: string) {
+    updateSelectedButtonLabelProperty("text", value);
+  }
+
+  function updateSelectedButtonLabelProperty(property: string, value: unknown) {
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
       let updated = false;
@@ -805,7 +809,7 @@ function App() {
         const record = node as Record<string, unknown>;
         if (record.type === "label" && !updated) {
           updated = true;
-          return { ...record, text: value };
+          return { ...record, [property]: value };
         }
         return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, updateLabels(child)]));
       };
@@ -826,7 +830,7 @@ function App() {
         return;
       }
       updateCurrentFile(JSON.stringify(next, null, 2));
-      setNotice("Updated button label.");
+      setNotice("Updated button label " + property + ".");
     } catch {
       setNotice("Fix the JSON syntax before editing the button label.");
     }
@@ -1338,7 +1342,7 @@ function App() {
                     </>}
                     {selectedTreeElement.type === "panel" && <><label>Panel background</label><div className="color-control"><input type="color" value={typeof selectedNode?.background_color === "string" && /^#[0-9a-fA-F]{6}$/.test(selectedNode.background_color) ? selectedNode.background_color : "#292C30"} onChange={(event) => updateSelectedProperty("background_color", event.target.value)} /><span>{typeof selectedNode?.background_color === "string" ? selectedNode.background_color.toUpperCase() : "DEFAULT"}</span></div><label>Panel opacity</label><input type="number" min="0" max="1" step="0.05" value={Number(selectedNode?.alpha ?? 1)} onChange={(event) => updateSelectedProperty("alpha", Number(event.target.value))} /><label>Width</label><input value={Array.isArray(selectedNode?.size) ? String(selectedNode.size[0] ?? "") : ""} onChange={(event) => updateSelectedProperty("size", [event.target.value, ...(Array.isArray(selectedNode?.size) ? selectedNode.size.slice(1) : ["100%"])])} /><label>Height</label><input value={Array.isArray(selectedNode?.size) ? String(selectedNode.size[1] ?? "") : ""} onChange={(event) => updateSelectedProperty("size", [Array.isArray(selectedNode?.size) ? selectedNode.size[0] : "100%", event.target.value])} /></>}
                     {selectedTreeElement.type === "image" && <><label>Texture reference</label><input value={typeof selectedNode?.texture === "string" ? selectedNode.texture : ""} onChange={(event) => updateSelectedProperty("texture", event.target.value)} /><button className="asset-choose-button" onClick={() => setShowAssets(true)}>Browse imported textures <span>{Object.keys(textureAssets).length}</span></button><label>Image size (width, height)</label><input value={Array.isArray(selectedNode?.size) ? selectedNode.size.join(", ") : ""} onChange={(event) => updateSelectedProperty("size", event.target.value.split(",").map((part) => part.trim()))} /><label>Image opacity</label><input type="number" min="0" max="1" step="0.05" value={Number(selectedNode?.alpha ?? 1)} onChange={(event) => updateSelectedProperty("alpha", Number(event.target.value))} /></>}
-                    {selectedTreeElement.type === "button" && <><label>Button label</label><input value={selectedNode && typeof selectedNode === "object" ? getNestedLabelText(selectedNode as Record<string, unknown>) : ""} onChange={(event) => updateSelectedButtonLabel(event.target.value)} /><label>Button background</label><div className="color-control"><input type="color" value={typeof selectedNode?.background_color === "string" && /^#[0-9a-fA-F]{6}$/.test(selectedNode.background_color) ? selectedNode.background_color : "#F16436"} onChange={(event) => updateSelectedProperty("background_color", event.target.value)} /><span>{typeof selectedNode?.background_color === "string" ? selectedNode.background_color.toUpperCase() : "#F16436"}</span></div><label>Button size</label><input value={Array.isArray(selectedNode?.size) ? selectedNode.size.join(", ") : ""} onChange={(event) => updateSelectedProperty("size", event.target.value.split(",").map((part) => part.trim()))} /></>}
+                    {selectedTreeElement.type === "button" && <><label>Button label</label><input value={selectedNode && typeof selectedNode === "object" ? getNestedLabelText(selectedNode as Record<string, unknown>) : ""} onChange={(event) => updateSelectedButtonLabel(event.target.value)} /><label>Label color</label><div className="color-control"><input type="color" value={typeof selectedNode === "object" && selectedNode ? (() => { const label = getFirstNestedLabel(selectedNode as Record<string, unknown>); return typeof label?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(label.color) ? label.color : "#FFFFFF"; })() : "#FFFFFF"} onChange={(event) => updateSelectedButtonLabelProperty("color", event.target.value)} /><span>TEXT COLOR</span></div><label>Button background</label><div className="color-control"><input type="color" value={typeof selectedNode?.background_color === "string" && /^#[0-9a-fA-F]{6}$/.test(selectedNode.background_color) ? selectedNode.background_color : "#F16436"} onChange={(event) => updateSelectedProperty("background_color", event.target.value)} /><span>{typeof selectedNode?.background_color === "string" ? selectedNode.background_color.toUpperCase() : "#F16436"}</span></div><label>Button size</label><input value={Array.isArray(selectedNode?.size) ? selectedNode.size.join(", ") : ""} onChange={(event) => updateSelectedProperty("size", event.target.value.split(",").map((part) => part.trim()))} /></>}
                     <div className="inspector-section-heading">ELEMENT INFO</div>
                     <div className="inspector-meta"><span>Type</span><strong>{selectedTreeElement.type}</strong><span>Element ID</span><strong>{selectedTreeElement.name}</strong><span>Source</span><strong>{currentFile.name}</strong></div>
                   </>}
@@ -1709,6 +1713,22 @@ function renderPreviewNode(
     );
   }
   return null;
+}
+
+function getFirstNestedLabel(node: Record<string, unknown>): Record<string, unknown> | null {
+  const controls = node.controls;
+  const visit = (value: unknown): Record<string, unknown> | null => {
+    if (Array.isArray(value)) {
+      for (const child of value) { const found = visit(child); if (found) return found; }
+      return null;
+    }
+    if (!value || typeof value !== "object") return null;
+    const record = value as Record<string, unknown>;
+    if (record.type === "label") return record;
+    for (const child of Object.values(record)) { const found = visit(child); if (found) return found; }
+    return null;
+  };
+  return visit(controls);
 }
 
 function getNestedLabelText(node: Record<string, unknown>): string {
