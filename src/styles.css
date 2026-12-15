@@ -1361,3 +1361,34 @@ body{
   .project-settings-row{grid-template-columns:1fr}
   .project-settings-dialog{max-height:88vh;overflow:auto}
 }
+
+
+/* Export Center */
+.export-center-dialog{width:min(680px,calc(100vw - 28px));max-height:88vh;overflow:auto}
+.export-center-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:18px 24px;border-bottom:1px solid #30343a}
+.export-center-summary>div{display:grid;gap:5px;padding:13px;border:1px solid #34383e;border-radius:9px;background:#202328}
+.export-center-summary strong{color:#f4f1ee;font:700 23px var(--font-ui)}
+.export-center-summary span{color:#8f969e;font:700 8px var(--font-code);letter-spacing:.65px}
+.export-check-list{display:grid;padding:8px 24px 18px}
+.export-check-row{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid #2c3035}
+.export-check-row:last-child{border-bottom:0}
+.export-check-status{display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border-radius:7px;font:800 12px var(--font-ui)}
+.status-pass{background:#203a30;color:#83d5a5}
+.status-warn{background:#41351f;color:#e8bd70}
+.status-fail{background:#492b2b;color:#ff9b91}
+.export-check-row>div{min-width:0;display:grid;gap:4px}
+.export-check-row strong{color:#e5e6e8;font:650 11px var(--font-ui)}
+.export-check-row p{margin:0;color:#9299a1;font:400 10px/1.5 var(--font-ui)}
+.export-center-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 24px;border-top:1px solid #30343a}
+.export-center-foot>span{max-width:260px;color:#888f98;font:700 8px/1.5 var(--font-code);letter-spacing:.45px}
+.export-center-foot>div{display:flex;align-items:center;gap:8px}
+.export-center-foot .export-button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:600px){
+ .export-center-summary{padding:14px;gap:7px}
+ .export-center-summary>div{padding:10px 8px}
+ .export-center-summary strong{font-size:19px}
+ .export-center-summary span{font-size:7px}
+ .export-check-list{padding:6px 15px 14px}
+ .export-center-foot{padding:13px 15px;align-items:flex-start;flex-direction:column}
+ .export-center-foot>div{width:100%;justify-content:flex-end}
+}
