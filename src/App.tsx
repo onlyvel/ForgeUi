@@ -61,10 +61,42 @@ function App() {
   const [previewText, setPreviewText] = useState("Hello, Bedrock!");
   const [previewColor, setPreviewColor] = useState("#FFFFFF");
   const [zoom, setZoom] = useState(100);
+  const [treeFilter, setTreeFilter] = useState("");
+  const [saveState, setSaveState] = useState("LOCAL SESSION");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("forgeui.workspace.v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { files?: ProjectFile[]; projectName?: string };
+        if (Array.isArray(parsed.files) && parsed.files.length) setFiles(parsed.files);
+        if (typeof parsed.projectName === "string") setProjectName(parsed.projectName);
+        setSaveState("RESTORED");
+        setNotice("Restored your previous local workspace.");
+      }
+    } catch {
+      setNotice("A previous local workspace could not be restored.");
+    }
+  }, []);
+
+  useEffect(() => {
+    setSaveState("SAVING");
+    const handle = window.setTimeout(() => {
+      try {
+        localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName }));
+        setSaveState("SAVED LOCALLY");
+      } catch {
+        setSaveState("SAVE FAILED");
+      }
+    }, 350);
+    return () => window.clearTimeout(handle);
+  }, [files, projectName]);
 
   const currentFile = files.find((file) => file.path === activeFile) ?? files[0];
   const lineCount = currentFile.content.split("\n").length;
   const previewLabels = collectLabelElements(currentFile.content);
+  const selectedLabel = previewLabels[Math.min(selectedElementIndex, Math.max(0, previewLabels.length - 1))];
+  const visibleFiles = files.filter((file) => (file.path + " " + file.kind).toLowerCase().includes(treeFilter.toLowerCase()));
   const isJson = currentFile.name.endsWith(".json");
   const validation = useMemo(() => {
     if (!isJson) return { label: "Text file", detail: "No JSON validation needed", ok: true };
@@ -117,7 +149,7 @@ function App() {
     }
   }
 
-  function updateLabelInJson(property: "text" | "color", value: string) {
+  function updateLabelInJson(property: "text" | "color" | "anchor_from", value: string) {
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
       let index = 0;
@@ -208,8 +240,9 @@ function App() {
         <header className="workbench-topbar">
           <div className="topbar-brand"><span className="mini-anvil"><Anvil /></span><strong>ForgeUi</strong><span className="topbar-slash">/</span><span className="topbar-project">Workspace</span></div>
           <div className="topbar-actions">
-            <span className="save-state"><i /> LOCAL SESSION</span>
+            <span className="save-state"><i /> {saveState}</span>
             <button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
+            <button className="topbar-button" onClick={() => { try { localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName })); setSaveState("SAVED LOCALLY"); setNotice("Workspace saved to this browser."); } catch { setSaveState("SAVE FAILED"); } }}>Save</button>
             <button className="export-button" onClick={downloadProject}><Icon>↓</Icon> Export source</button>
           </div>
         </header>
@@ -231,10 +264,10 @@ function App() {
             <div className={showPreview ? "editor-layout" : "editor-layout preview-hidden"}>
               <aside className="file-panel">
                 <div className="panel-heading"><span>EXPLORER</span><button onClick={addFile} title="New file">＋</button></div>
-                <div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
+                <div className="explorer-search"><span>⌕</span><input value={treeFilter} onChange={(event) => setTreeFilter(event.target.value)} placeholder="Filter files..." aria-label="Filter project files" /></div><div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
                   <div className="tree-folder"><Icon>⌄</Icon><span>ui</span></div>
-                  {files.filter((file) => file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => setActiveFile(file.path)}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon>{file.name}</button>)}
-                  {files.filter((file) => !file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file root-file active" : "tree-file root-file"} onClick={() => setActiveFile(file.path)}><Icon>▧</Icon>{file.name}</button>)}
+                  {visibleFiles.filter((file) => file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => setActiveFile(file.path)}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon>{file.name}</button>)}
+                  {visibleFiles.filter((file) => !file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file root-file active" : "tree-file root-file"} onClick={() => setActiveFile(file.path)}><Icon>▧</Icon>{file.name}</button>)}
                 </div>
                 <div className="explorer-foot"><span className="tiny-status" /> {files.length} files in project</div>
               </aside>
@@ -246,7 +279,7 @@ function App() {
                   <div className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, index) => <span key={index}>{index + 1}</span>)}</div>
                   <textarea spellCheck={false} aria-label={"Code editor for " + currentFile.name} value={currentFile.content} onChange={(event) => updateCurrentFile(event.target.value)} />
                 </div>
-                <div className="editor-statusbar"><span>{currentFile.name}</span><span>{lineCount} lines <b>·</b> UTF-8 <b>·</b> JSON</span></div>
+                <div className="editor-statusbar"><span>{currentFile.name}</span><span>{lineCount} lines <b>·</b> UTF-8 <b>·</b> {isJson ? "JSON" : "TEXT"}</span></div>
               </section>
 
               {showPreview && <section className="preview-panel">
@@ -257,10 +290,10 @@ function App() {
               </section>}
               {showInspector && <aside className="inspector-panel">
                 <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={addLabelToJson} title="Add label">＋ Add label</button></div>
-                <div className="inspector-content"><label>Selected element</label><select className="selected-element" value={selectedElementIndex} onChange={(event) => setSelectedElementIndex(Number(event.target.value))}>{collectLabelElements(currentFile.content).map((label, index) => <option key={label.key + index} value={index}>{label.key}</option>)}</select>
+                <div className="inspector-content"><div className="inspector-section-heading">ELEMENT PROPERTIES</div><label>Selected element</label><select className="selected-element" value={selectedElementIndex} onChange={(event) => setSelectedElementIndex(Number(event.target.value))}>{collectLabelElements(currentFile.content).map((label, index) => <option key={label.key + index} value={index}>{label.key}</option>)}</select>
                   <label>Text content</label><input value={previewText} onChange={(event) => { setPreviewText(event.target.value); updateLabelInJson("text", event.target.value); }} />
-                  <label>Text color</label><div className="color-control"><input type="color" value={previewColor} onChange={(event) => { setPreviewColor(event.target.value); updateLabelInJson("color", event.target.value); }} /><span>{previewColor.toUpperCase()}</span></div>
-                  <div className="inspector-note">Edit the selected element. Changes are reflected in the JSON source and browser preview.</div>
+                  <label>Anchor position</label><select className="selected-element" value={typeof selectedLabel?.anchor_from === "string" ? selectedLabel.anchor_from : "center"} onChange={(event) => updateLabelInJson("anchor_from", event.target.value)}>{["top_left","top_middle","top_right","left_middle","center","right_middle","bottom_left","bottom_middle","bottom_right"].map((anchor) => <option key={anchor} value={anchor}>{anchor.replaceAll("_", " ")}</option>)}</select><label>Text color</label><div className="color-control"><input type="color" value={previewColor} onChange={(event) => { setPreviewColor(event.target.value); updateLabelInJson("color", event.target.value); }} /><span>{previewColor.toUpperCase()}</span></div>
+                  <div className="inspector-section-heading">ELEMENT INFO</div><div className="inspector-meta"><span>Type</span><strong>Label</strong><span>Element ID</span><strong>{selectedLabel?.key ?? "None selected"}</strong><span>Source</span><strong>{currentFile.name}</strong></div><div className="inspector-note">Properties update the JSON source and browser simulation together. Local autosave is enabled.</div>
                 </div>
               </aside>}
             </div>
