@@ -1434,3 +1434,39 @@ body{
  .workspace-project-actions{width:100%;justify-content:flex-end}
  .workspace-manager-note{margin:0 15px 15px}
 }
+
+
+/* ForgeUi editor preferences */
+.preferences-dialog{width:min(650px,calc(100vw - 28px));max-height:88vh;overflow:auto}
+.preferences-content{display:grid;gap:0;padding:4px 24px 18px}
+.preferences-section{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.9fr);gap:12px 24px;padding:17px 0;border-bottom:1px solid var(--line)}
+.preferences-section>div:first-child{display:grid;align-content:start;gap:5px}
+.preferences-section>div:first-child strong{color:var(--text);font:700 12px var(--font-display)}
+.preferences-section>div:first-child small{color:var(--muted);font:10px/1.5 var(--font-ui)}
+.preferences-section>label{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--text);font:10px var(--font-ui)}
+.preferences-section select{min-width:0;max-width:190px;padding:8px 9px;border:1px solid var(--line-strong);border-radius:6px;background:var(--panel2);color:var(--text);font:10px var(--font-ui)}
+.preferences-choice-row{display:flex;gap:6px}
+.preferences-choice-row button,.preferences-foot button{padding:7px 12px;border:1px solid var(--line-strong);border-radius:6px;background:var(--panel2);color:var(--muted);font:600 10px var(--font-ui)}
+.preferences-choice-row button.active{border-color:var(--orange);background:var(--orange-wash);color:var(--orange-soft)}
+.preferences-section .preferences-toggle{grid-column:2;min-height:25px}
+.preferences-toggle input{accent-color:var(--orange);width:15px;height:15px}
+.preferences-foot{display:grid;gap:7px;padding:15px 0 2px}
+.preferences-foot>span{color:var(--orange-soft);font:700 8px var(--font-code);letter-spacing:.8px}
+.preferences-foot p{margin:0;color:var(--muted);font:10px/1.6 var(--font-ui)}
+.preferences-foot button{justify-self:start;color:#e5a18a}
+.plain-preview-canvas.no-canvas-grid{background-image:none!important}
+.code-editor textarea.editor-wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.theme-light{--bg:#eef0f2;--panel:#ffffff;--panel2:#f5f6f7;--raised:#e7e9eb;--line:#d8dce0;--line-strong:#c5cbd1;--muted:#68717a;--text:#252a30;--orange-wash:#fff0e9;color:var(--text);background:var(--bg)}
+.theme-light .rail,.theme-light .workbench-topbar,.theme-light .project-toolbar,.theme-light .bottom-dock{background:#f7f8f9}
+.theme-light .rail-button{color:#69727b}
+.theme-light .rail-button:hover,.theme-light .topbar-button,.theme-light .icon-button,.theme-light .editor-toolbar button,.theme-light .preview-tools button,.theme-light .dock-right button{background:#eef0f2;color:#3d454d}
+.theme-light .rail-button.selected{background:#ffede5;color:#b84d27}
+.theme-light .file-panel,.theme-light .code-panel,.theme-light .preview-panel,.theme-light .inspector-panel{background:#fff;color:#30363d}
+.theme-light .code-editor,.theme-light .code-editor textarea{background:#fbfcfd;color:#28313a}
+.theme-light .line-numbers{color:#a1a8af}
+.theme-light .editor-statusbar{background:#f0f2f4;color:#69727b}
+.theme-light .device-stage{background:#f0f2f4}
+.theme-light .panel-heading,.theme-light .inspector-title,.theme-light .template-dialog-head{color:#424b54}
+.theme-light .template-dialog,.theme-light .workspace-project-card,.theme-light .preferences-section select{background:#fff;color:#30363d}
+.theme-light .project-settings-form input,.theme-light .project-settings-form textarea{background:#f8f9fa;color:#252a30}
+@media(max-width:650px){.preferences-content{padding:2px 15px 14px}.preferences-section{grid-template-columns:1fr;gap:10px}.preferences-section .preferences-toggle{grid-column:1}.preferences-section select{max-width:55%}}
