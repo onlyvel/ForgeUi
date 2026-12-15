@@ -82,6 +82,7 @@ function App() {
   const [mobilePanel, setMobilePanel] = useState("code");
   const [activeFile, setActiveFile] = useState(starterFiles[0].path);
   const [files, setFiles] = useState(starterFiles);
+  const [textureAssets, setTextureAssets] = useState<Record<string, string>>({});
   const [selectedElementPath, setSelectedElementPath] = useState("root_panel.controls.0.my_label");
   const [selectedElementPaths, setSelectedElementPaths] = useState<string[]>(["root_panel.controls.0.my_label"]);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
@@ -491,13 +492,26 @@ function App() {
       const imported: ProjectFile[] = [];
       let skipped = 0;
       let totalTextSize = 0;
+      let totalImageSize = 0;
+      const importedTextures: Record<string, string> = {};
       const supported = /\.(json|txt|js|ts|css|lang|md)$/i;
+      const supportedImage = /\.(png|jpe?g|webp)$/i;
       for (const [archivePath, entry] of Object.entries(archive.files)) {
         if (entry.dir) continue;
         const path = archivePath.replaceAll("\\", "/").replace(/^\/+/, "");
         const segments = path.split("/");
         if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) {
           skipped++;
+          continue;
+        }
+        if (supportedImage.test(path)) {
+          const imageSize = entry._data.uncompressedSize;
+          if (Object.keys(importedTextures).length >= 40 || imageSize > 2000000 || totalImageSize + imageSize > 8000000) { skipped++; continue; }
+          const base64 = await entry.async("base64");
+          const extension = path.split(".").pop()?.toLowerCase();
+          const mime = extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "webp" ? "image/webp" : "image/png";
+          importedTextures[path] = "data:" + mime + ";base64," + base64;
+          totalImageSize += imageSize;
           continue;
         }
         if (!supported.test(path)) {
@@ -532,6 +546,7 @@ function App() {
         imported.forEach((file) => byPath.set(file.path, file));
         return [...byPath.values()];
       });
+      if (Object.keys(importedTextures).length) setTextureAssets((previous) => ({ ...previous, ...importedTextures }));
       const firstUi = imported.find((file) => file.path.endsWith(".json") && file.content.includes("root_panel"));
       const firstJson = imported.find((file) => file.path.endsWith(".json"));
       const first = firstUi ?? firstJson ?? imported[0];
@@ -541,7 +556,7 @@ function App() {
       lastHistoryAtRef.current = 0;
       setSelectedElementPath("root_panel");
       setSelectedElementPaths(["root_panel"]);
-      setNotice("Imported " + imported.length + " text file(s)" + (skipped ? "; skipped " + skipped + " unsupported or unsafe file(s)." : "."));
+      setNotice("Imported " + imported.length + " text file(s) and " + Object.keys(importedTextures).length + " texture image(s)" + (skipped ? "; skipped " + skipped + " unsupported, oversized or unsafe file(s)." : "."));
     } catch (error) {
       setNotice(error instanceof Error ? "Could not import ZIP: " + error.message : "Could not read this ZIP archive.");
     }
@@ -1048,7 +1063,8 @@ function renderPreviewNode(
   onSelect: (path: string, additive: boolean) => void,
   onDrag: (path: string, deltaX: number, deltaY: number) => void,
   onResize: (path: string, deltaX: number, deltaY: number) => void,
-  isRoot = false
+  isRoot = false,
+  textureAssets: Record<string, string> = {}
 ): ReactNode {
   const type = typeof node.type === "string" ? node.type.toLowerCase() : "unknown";
   const name = path.split(".").filter(Boolean).pop() ?? type;
@@ -1061,12 +1077,12 @@ function renderPreviewNode(
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return;
     const record = entry as Record<string, unknown>;
     if (typeof record.type === "string") {
-      children.push(renderPreviewNode(record, entryPath, selectedPath, selectedPaths, multiSelectMode, onSelect, onDrag, onResize));
+      children.push(renderPreviewNode(record, entryPath, selectedPath, selectedPaths, multiSelectMode, onSelect, onDrag, onResize, false, textureAssets));
       return;
     }
     Object.entries(record).forEach(([key, value]) => {
       if (value && typeof value === "object" && !Array.isArray(value)) {
-        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, selectedPaths, multiSelectMode, onSelect, onDrag, onResize));
+        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, selectedPaths, multiSelectMode, onSelect, onDrag, onResize, false, textureAssets));
       }
     });
   };
@@ -1146,7 +1162,11 @@ function renderPreviewNode(
   if (type === "image") {
     return (
       <button key={path} type="button" className={selected ? "plain-sim-image sim-selected" : "plain-sim-image"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(); }}>
-        <span>▧</span><small>{typeof node.texture === "string" ? node.texture.split("/").pop() : name}</small>
+        {(() => {
+          const texturePath = typeof node.texture === "string" ? node.texture.replaceAll("\\", "/").replace(/^\/+/, "") : "";
+          const textureKey = Object.keys(textureAssets).find((key) => key === texturePath || key.endsWith("/" + texturePath) || key.split("/").pop() === texturePath.split("/").pop());
+          return textureKey ? <img src={textureAssets[textureKey]} alt={name} draggable={false} /> : <span className="texture-missing">▧<small>{texturePath.split("/").pop() || name}</small></span>;
+        })()}
         {resizeHandle}
       </button>
     );
