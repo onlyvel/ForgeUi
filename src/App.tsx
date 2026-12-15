@@ -514,6 +514,23 @@ function App() {
     }
   }, [currentFile, isJson, isUiDocument, textureAssets]);
 
+  function openProjectSettings() {
+    const manifestFile = files.find((file) => file.path === "manifest.json");
+    if (manifestFile) {
+      try {
+        const manifest = JSON.parse(manifestFile.content) as Record<string, unknown>;
+        const header = manifest.header && typeof manifest.header === "object" ? manifest.header as Record<string, unknown> : {};
+        if (typeof header.name === "string") setProjectName(header.name);
+        if (typeof header.description === "string") setPackDescription(header.description);
+        if (Array.isArray(header.version) && header.version.length === 3) setPackVersion(header.version.join("."));
+        if (Array.isArray(header.min_engine_version) && header.min_engine_version.length === 3) setMinEngineVersion(header.min_engine_version.join("."));
+      } catch {
+        setNotice("manifest.json is invalid. Fix its JSON before editing metadata.");
+      }
+    }
+    setShowProjectSettings(true);
+  }
+
   function applyProjectSettings() {
     const manifestFile = files.find((file) => file.path === "manifest.json");
     if (!manifestFile) {
@@ -1324,7 +1341,7 @@ function App() {
           <div className="topbar-brand"><span className="mini-anvil"><Anvil /></span><strong>ForgeUi</strong><span className="topbar-slash">/</span><span className="topbar-project">Workspace</span></div>
           <div className="topbar-actions">
             <span className="save-state"><i /> {saveState}</span>
-            <button className="topbar-button" onClick={() => setShowProjectSettings(true)}>Project settings</button><button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
+            <button className="topbar-button" onClick={openProjectSettings}>Project settings</button><button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
             <button className="topbar-button" onClick={() => { try { localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName })); setSaveState("SAVED LOCALLY"); setNotice("Workspace saved to this browser."); } catch { setSaveState("SAVE FAILED"); } }}>Save</button>
             <button className="topbar-button" onClick={downloadProject}>Source ZIP</button><button className="export-button" onClick={() => void downloadMcpack()}><Icon>↓</Icon> Export .mcpack</button>
           </div>
