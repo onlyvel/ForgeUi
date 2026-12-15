@@ -704,7 +704,8 @@ function App() {
       header.name = projectName.trim();
       header.description = packDescription.trim();
       header.version = version;
-      header.min_engine_version = engine;\n      header.uuid = headerUuid;
+      header.min_engine_version = engine;
+      header.uuid = headerUuid;
       if (Array.isArray(manifest.modules)) {
         manifest.modules = manifest.modules.map((module) => module && typeof module === "object" && !Array.isArray(module)
           ? { ...(module as Record<string, unknown>), version, ...(manifest.modules && manifest.modules.indexOf(module) === 0 ? { uuid: moduleUuid } : {}) }
