@@ -1,7 +1,7 @@
 const TEXTURE_DB_NAME = "forgeui-assets";
 const TEXTURE_STORE_NAME = "textures";
 
-function openTextureDatabase(): Promise<IDBDatabase> {
+export function openTextureDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(TEXTURE_DB_NAME, 1);
     request.onupgradeneeded = () => {
@@ -13,7 +13,7 @@ function openTextureDatabase(): Promise<IDBDatabase> {
   });
 }
 
-async function readStoredTextures(projectId: string): Promise<Record<string, string>> {
+export async function readStoredTextures(projectId: string): Promise<Record<string, string>> {
   const database = await openTextureDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(TEXTURE_STORE_NAME, "readonly");
@@ -45,7 +45,7 @@ async function readStoredTextures(projectId: string): Promise<Record<string, str
   });
 }
 
-async function writeStoredTextures(projectId: string, assets: Record<string, string>): Promise<void> {
+export async function writeStoredTextures(projectId: string, assets: Record<string, string>): Promise<void> {
   const database = await openTextureDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(TEXTURE_STORE_NAME, "readwrite");
