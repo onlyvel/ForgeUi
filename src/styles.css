@@ -719,3 +719,50 @@ body{
 }
 .explorer-heading-actions button:hover{border-color:var(--orange);color:#ff9a75}
 .hidden-file-input{display:none}
+
+
+/* Landscape Bedrock viewport: fixed 16:9 working surface */
+.plain-preview-stage{
+  display:grid;
+  place-items:center;
+  padding:14px;
+  overflow:auto;
+  background:#111316;
+  background-image:
+    linear-gradient(#ffffff05 1px,transparent 1px),
+    linear-gradient(90deg,#ffffff05 1px,transparent 1px);
+  background-size:24px 24px;
+}
+.plain-preview-canvas{
+  flex:none;
+  width:min(100%,960px);
+  height:auto;
+  aspect-ratio:16 / 9;
+  min-width:0;
+  min-height:0;
+  max-height:100%;
+  overflow:hidden;
+  border:1px solid #45484d;
+  border-radius:3px;
+  background:#17191d;
+  box-shadow:0 12px 36px #0008,0 0 0 1px #ffffff08;
+  transform-origin:center center!important;
+}
+.plain-preview-root{
+  width:100%;
+  height:100%;
+  min-height:0;
+  overflow:visible;
+}
+@media(max-width:650px){
+  .editor-layout .mobile-active .plain-preview-stage{
+    display:grid;
+    min-height:0;
+    padding:10px 7px;
+  }
+  .editor-layout .mobile-active .plain-preview-canvas{
+    width:100%;
+    max-height:none;
+    aspect-ratio:16 / 9;
+  }
+}
