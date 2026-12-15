@@ -791,3 +791,80 @@ body{
   .viewport-select{min-width:112px;max-width:130px;font-size:9px}
   .preview-tools{flex-wrap:wrap;gap:5px}
 }
+
+
+/* Bedrock starter template picker */
+.template-open-button{
+  display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 10px;
+  border:1px solid #66402f;border-radius:6px;background:#302019;color:#ffad8d;
+  font:600 10px var(--font-ui);white-space:nowrap;cursor:pointer;
+}
+.template-open-button:hover{border-color:#f16436;background:#3a241b}
+.template-open-button span{font-size:13px}
+.template-overlay{
+  position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px;
+  background:rgba(5,6,8,.76);backdrop-filter:blur(9px);
+}
+.template-dialog{
+  width:min(720px,100%);max-height:min(780px,92dvh);overflow:auto;
+  border:1px solid #3a3c41;border-radius:13px;background:#191b1f;
+  box-shadow:0 28px 90px #000b;
+}
+.template-dialog-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:20px;
+  padding:24px 25px 19px;border-bottom:1px solid #303237;
+}
+.template-kicker{color:#f18b65;font:600 9px var(--font-code);letter-spacing:1.5px}
+.template-dialog-head h2{margin:8px 0 5px;color:#f2f0ed;font:700 23px var(--font-display);letter-spacing:-.7px}
+.template-dialog-head p{margin:0;color:#96999e;font:11px/1.6 var(--font-ui)}
+.template-close{
+  width:31px;height:31px;flex:none;border:1px solid #3b3e43;border-radius:7px;
+  background:#24262a;color:#c7c8c9;font-size:20px;cursor:pointer;
+}
+.template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:19px 22px}
+.template-card{
+  display:grid;grid-template-columns:112px minmax(0,1fr);gap:13px;align-items:center;
+  min-width:0;padding:11px;text-align:left;border:1px solid #34373c;border-radius:9px;
+  background:#202226;color:inherit;cursor:pointer;transition:border-color .15s,transform .15s,background .15s;
+}
+.template-card:hover{border-color:#a75b3c;background:#262327;transform:translateY(-2px)}
+.template-art{
+  position:relative;display:block;height:82px;overflow:hidden;border:1px solid #3a3d42;
+  border-radius:6px;background-color:#15171a;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);
+  background-size:12px 12px;
+}
+.template-art i,.template-art b,.template-art em{position:absolute;display:block;border:1px solid #b85e3d;background:#713b2b88}
+.template-art-minimal_hud i{left:24%;right:24%;top:14px;height:24px}
+.template-art-minimal_hud b{left:34%;right:34%;top:22px;height:7px;background:#ff9a75}
+.template-art-action_bar i{left:12%;right:12%;bottom:10px;height:26px}
+.template-art-action_bar b{left:20%;top:54px;width:18%;height:9px;background:#ff9a75}
+.template-art-action_bar em{left:43%;top:54px;width:18%;height:9px}
+.template-art-toast_notice i{right:8px;top:8px;width:56%;height:35px}
+.template-art-toast_notice b{right:14px;top:17px;width:37%;height:5px;background:#ff9a75}
+.template-art-status_panel i{left:8px;top:13px;width:54%;height:56px}
+.template-art-status_panel b{left:15px;top:24px;width:34%;height:5px;background:#ff9a75}
+.template-card-copy{display:flex;min-width:0;flex-direction:column;gap:5px}
+.template-card-copy strong{color:#efefed;font:650 12px var(--font-display)}
+.template-card-copy small{min-height:31px;color:#92959a;font:10px/1.5 var(--font-ui)}
+.template-card-action{display:flex;justify-content:space-between;align-items:center;margin-top:4px;color:#ff9a75;font:600 9px var(--font-code)}
+.template-card-action b{font-size:13px}
+.template-dialog-foot{
+  display:flex;align-items:center;gap:12px;padding:12px 24px 16px;border-top:1px solid #303237;
+}
+.template-dialog-foot>span{flex:none;color:#f18b65;font:600 8px var(--font-code);letter-spacing:1px}
+.template-dialog-foot p{margin:0;color:#85888d;font:10px/1.5 var(--font-ui)}
+@media(max-width:650px){
+  .template-open-button{min-height:29px;padding:0 8px;font-size:9px}
+  .project-toolbar{gap:8px}
+  .toolbar-right{gap:5px}
+  .notice-text{display:none}
+  .template-overlay{align-items:end;padding:8px}
+  .template-dialog{max-height:88dvh;border-radius:12px}
+  .template-dialog-head{padding:19px 17px 14px}
+  .template-dialog-head h2{font-size:20px}
+  .template-grid{grid-template-columns:1fr;gap:8px;padding:12px}
+  .template-card{grid-template-columns:100px minmax(0,1fr);padding:9px}
+  .template-art{height:72px}
+  .template-dialog-foot{padding:11px 16px 14px}
+}
