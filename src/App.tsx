@@ -1042,22 +1042,55 @@ function App() {
   }
 
   function addFile() {
-    const name = window.prompt("New file name", "new_screen.json");
-    if (!name) return;
-    const cleanName = name.trim().replace(/^\/+/, "");
-    if (!cleanName || files.some((file) => file.name === cleanName || file.path === "ui/" + cleanName)) {
-      setNotice("A file with that name already exists.");
+    const input = window.prompt("New file path (example: ui/screens/hud.json)", "ui/new_screen.json");
+    if (!input) return;
+    const path = input.trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    const segments = path.split("/");
+    if (!path || segments.some((segment) => !segment || segment === "." || segment === "..") || files.some((file) => file.path === path)) {
+      setNotice("Invalid path or a file already exists at that location.");
       return;
     }
-    const file = { name: cleanName, path: "ui/" + cleanName, kind: cleanName.endsWith(".json") ? "JSON" : "File", content: "{\n  \n}" };
+    const name = segments[segments.length - 1];
+    const file = { name, path, kind: name.endsWith(".json") ? "JSON" : "File", content: name.endsWith(".json") ? "{\\n  \\n}" : "" };
     setFiles((previous) => [...previous, file]);
-    setActiveFile(file.path);
+    openProjectFile(file.path);
+    setNotice("Created " + path);
+  }
+
+  function renameActiveFile() {
+    const file = files.find((item) => item.path === activeFile);
+    if (!file) return;
+    const nextInput = window.prompt("Rename or move file", file.path);
+    if (!nextInput) return;
+    const nextPath = nextInput.trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    const segments = nextPath.split("/");
+    if (!nextPath || segments.some((segment) => !segment || segment === "." || segment === "..") || files.some((item) => item.path === nextPath && item.path !== file.path)) {
+      setNotice("Invalid path or destination already exists.");
+      return;
+    }
+    const nextName = segments[segments.length - 1];
+    setFiles((previous) => previous.map((item) => item.path === file.path ? { ...item, path: nextPath, name: nextName, kind: nextName.endsWith(".json") ? (item.kind === "JSON UI" ? "JSON UI" : "JSON") : item.kind } : item));
+    setActiveFile(nextPath);
+    setNotice("Moved or renamed file to " + nextPath);
+  }
+
+  function deleteActiveFile() {
+    const file = files.find((item) => item.path === activeFile);
+    if (!file) return;
+    if (files.length <= 1) {
+      setNotice("A project must keep at least one file.");
+      return;
+    }
+    if (!window.confirm("Delete " + file.path + "? This cannot be undone.")) return;
+    const remaining = files.filter((item) => item.path !== file.path);
+    setFiles(remaining);
+    setActiveFile(remaining[0].path);
     setUndoStack([]);
     setRedoStack([]);
     lastHistoryAtRef.current = 0;
     setSelectedElementPath("root_panel");
     setSelectedElementPaths(["root_panel"]);
-    setNotice("Created " + cleanName);
+    setNotice("Deleted " + file.path);
   }
 
   async function downloadMcpack() {
@@ -1273,11 +1306,10 @@ function App() {
             </nav>
             <div className={(showPreview ? "editor-layout" : "editor-layout preview-hidden") + (previewFocus ? " preview-focus" : "")}>
               <aside className={"file-panel mobile-panel" + (mobilePanel === "explorer" ? " mobile-active" : "")}>
-                <div className="panel-heading"><span>EXPLORER</span><div className="explorer-heading-actions"><button onClick={() => setShowAssets(true)} title="Open texture asset manager">▧</button><button onClick={() => importInputRef.current?.click()} title="Import source ZIP">↑</button><button onClick={addFile} title="New file">＋</button></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div>
+                <div className="panel-heading"><span>EXPLORER</span><div className="explorer-heading-actions"><button onClick={() => setShowAssets(true)} title="Open texture asset manager">▧</button><button onClick={() => importInputRef.current?.click()} title="Import source ZIP">↑</button><button onClick={renameActiveFile} title="Rename or move active file">✎</button><button onClick={deleteActiveFile} title="Delete active file">−</button><button onClick={addFile} title="New file or nested path">＋</button></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div>
                 <div className="explorer-search"><span>⌕</span><input value={treeFilter} onChange={(event) => setTreeFilter(event.target.value)} placeholder="Filter files..." aria-label="Filter project files" /></div><div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
-                  <div className="tree-folder"><Icon>⌄</Icon><span>ui</span></div>
-                  {visibleFiles.filter((file) => file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => openProjectFile(file.path)}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon>{file.name}</button>)}
-                  {visibleFiles.filter((file) => !file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file root-file active" : "tree-file root-file"} onClick={() => setActiveFile(file.path)}><Icon>▧</Icon>{file.name}</button>)}
+                  {[...new Set(files.map((file) => file.path.split("/").slice(0, -1).join("/")).filter(Boolean))].sort().map((folder) => <div key={folder} className="tree-folder"><Icon>⌄</Icon><span>{folder}</span></div>)}
+                  {visibleFiles.map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => openProjectFile(file.path)} title={file.path}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon><span className="tree-file-name">{file.path}</span></button>)}
                 </div>
                 <div className="element-tree">
                   <div className="element-tree-heading"><span>UI HIERARCHY</span><span>{uiTreeElements.length}</span></div>
