@@ -318,6 +318,54 @@ function App() {
     setNotice("Source bundle downloaded. Use Export .mcpack to package the project for Minecraft Bedrock.");
   }
 
+  useEffect(() => {
+    const handleWorkspaceKeys = (event: KeyboardEvent) => {
+      const modifier = event.ctrlKey || event.metaKey;
+      const target = event.target as HTMLElement | null;
+      const editingText = !!target && (target.tagName === "TEXTAREA" || target.tagName === "INPUT" || target.tagName === "SELECT" || target.isContentEditable);
+
+      if (modifier && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        try {
+          localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName }));
+          setSaveState("SAVED LOCALLY");
+          setNotice("Workspace saved to this browser.");
+        } catch {
+          setSaveState("SAVE FAILED");
+          setNotice("Could not save this workspace in browser storage.");
+        }
+        return;
+      }
+
+      if (modifier && event.shiftKey && event.key.toLowerCase() === "f" && !editingText) {
+        event.preventDefault();
+        if (!currentFile.name.endsWith(".json")) {
+          setNotice("Format JSON is only available for JSON files.");
+          return;
+        }
+        try {
+          updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2));
+          setNotice("Formatted " + currentFile.name);
+        } catch {
+          setNotice("Cannot format: fix the JSON syntax first.");
+        }
+        return;
+      }
+
+      if (editingText || modifier || event.altKey) return;
+      if (event.key === "Escape") {
+        setSelectedElementPath("root_panel");
+        setNotice("Selection cleared to root panel.");
+      } else if ((event.key === "Delete" || event.key === "Backspace") && selectedTreeElement?.path !== "root_panel") {
+        event.preventDefault();
+        removeOrDuplicateSelected("delete");
+      }
+    };
+
+    window.addEventListener("keydown", handleWorkspaceKeys);
+    return () => window.removeEventListener("keydown", handleWorkspaceKeys);
+  }, [files, projectName, currentFile, selectedTreeElement]);
+
   return (
     <div className="forge-app">
       <aside className="rail">
@@ -391,7 +439,7 @@ function App() {
 
               <section className={"code-panel mobile-panel" + (mobilePanel === "code" ? " mobile-active" : "")}>
                 <div className="tab-strip"><div className="file-tab"><span className="json-mark">{isJson ? "{}" : "·"}</span>{currentFile.name}<span className="tab-close">×</span></div><span className="tab-path">{currentFile.path}</span></div>
-                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={validation.ok ? "validation valid" : "validation invalid"}><i />{validation.label}</span><button onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button></div></div>
+                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={validation.ok ? "validation valid" : "validation invalid"}><i />{validation.label}</span><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
                 <div className="code-editor">
                   <div className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, index) => <span key={index}>{index + 1}</span>)}</div>
                   <textarea spellCheck={false} aria-label={"Code editor for " + currentFile.name} value={currentFile.content} onChange={(event) => updateCurrentFile(event.target.value)} />
