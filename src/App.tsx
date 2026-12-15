@@ -159,6 +159,13 @@ function App() {
     }
   }
 
+  function openProjectFile(path: string) {
+    setActiveFile(path);
+    setSelectedElementPath("root_panel");
+    setSelectedElementPaths(["root_panel"]);
+    setNotice("Opened " + path);
+  }
+
   function updateCurrentFile(value: string) {
     setFiles((previous) => previous.map((file) => file.path === activeFile ? { ...file, content: value } : file));
     setNotice("Unsaved changes in " + currentFile.name);
@@ -544,7 +551,7 @@ function App() {
                 <div className="panel-heading"><span>EXPLORER</span><button onClick={addFile} title="New file">＋</button></div>
                 <div className="explorer-search"><span>⌕</span><input value={treeFilter} onChange={(event) => setTreeFilter(event.target.value)} placeholder="Filter files..." aria-label="Filter project files" /></div><div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
                   <div className="tree-folder"><Icon>⌄</Icon><span>ui</span></div>
-                  {visibleFiles.filter((file) => file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => setActiveFile(file.path)}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon>{file.name}</button>)}
+                  {visibleFiles.filter((file) => file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => openProjectFile(file.path)}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon>{file.name}</button>)}
                   {visibleFiles.filter((file) => !file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file root-file active" : "tree-file root-file"} onClick={() => setActiveFile(file.path)}><Icon>▧</Icon>{file.name}</button>)}
                 </div>
                 <div className="element-tree">
