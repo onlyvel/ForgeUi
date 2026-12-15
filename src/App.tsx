@@ -405,6 +405,7 @@ function App() {
   const [showWorkspaceManager, setShowWorkspaceManager] = useState(false);
   const [showPreferences, setShowPreferences] = useState(false);
   const [preferences, setPreferences] = useState<ForgePreferences>(DEFAULT_PREFERENCES);
+  const [preferencesReady, setPreferencesReady] = useState(false);
   const [showProjectSettings, setShowProjectSettings] = useState(false);
   const [showExportCenter, setShowExportCenter] = useState(false);
   const [showImportCenter, setShowImportCenter] = useState(false);
@@ -491,12 +492,14 @@ function App() {
         if (["dark", "light"].includes(String(next.theme))) setPreferences(next as ForgePreferences);
       }
     } catch { setNotice("Editor preferences could not be restored. Defaults are active."); }
+    finally { setPreferencesReady(true); }
   }, []);
 
   useEffect(() => {
+    if (!preferencesReady) return;
     try { localStorage.setItem("forgeui.preferences.v1", JSON.stringify(preferences)); }
     catch { setNotice("Preferences could not be saved in this browser."); }
-  }, [preferences]);
+  }, [preferences, preferencesReady]);
 
   useEffect(() => {
     setSnapToGrid(preferences.snapToGrid);
@@ -1659,7 +1662,7 @@ function App() {
               </section>
 
               {showPreview && <section className={"preview-panel mobile-panel" + (mobilePanel === "preview" ? " mobile-active" : "")}>
-                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><button className={previewFocus ? "preview-expand-button active" : "preview-expand-button"} onClick={() => setPreviewFocus((value) => !value)} title={previewFocus ? "Exit expanded preview" : "Expand preview"}>{previewFocus ? "↙ Exit focus" : "⛶ Expand"}</button><span className="viewport-chip">LOGICAL {previewResolution.width}×{previewResolution.height}</span><select className="viewport-select" aria-label="Preview aspect ratio" value={viewportPreset} onChange={(event) => setViewportPreset(event.target.value)}><option value="16:9">16:9 · 1920×1080</option><option value="16:10">16:10 · 1920×1200</option><option value="4:3">4:3 · 1600×1200</option><option value="21:9">21:9 · 2560×1080</option></select><button onClick={() => setZoom((value) => Math.max(25, value - 5))}>−</button><span>{zoom}%</span><span className="preview-fit-readout" title="Automatic fit scale">FIT {Math.round(previewScale * 100)}%</span><button onClick={() => setZoom((value) => Math.min(250, value + 5))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button><button className={snapToGrid ? "snap-toggle active" : "snap-toggle"} onClick={() => setSnapToGrid((value) => !value)} title="Snap movement to an 8px grid">Snap 8</button></div></div>
+                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><button className={previewFocus ? "preview-expand-button active" : "preview-expand-button"} onClick={() => setPreviewFocus((value) => !value)} title={previewFocus ? "Exit expanded preview" : "Expand preview"}>{previewFocus ? "↙ Exit focus" : "⛶ Expand"}</button><span className="viewport-chip">LOGICAL {previewResolution.width}×{previewResolution.height}</span><select className="viewport-select" aria-label="Preview aspect ratio" value={viewportPreset} onChange={(event) => setViewportPreset(event.target.value)}><option value="16:9">16:9 · 1920×1080</option><option value="16:10">16:10 · 1920×1200</option><option value="4:3">4:3 · 1600×1200</option><option value="21:9">21:9 · 2560×1080</option></select><button onClick={() => setZoom((value) => Math.max(25, value - 5))}>−</button><span>{zoom}%</span><span className="preview-fit-readout" title="Automatic fit scale">FIT {Math.round(previewScale * 100)}%</span><button onClick={() => setZoom((value) => Math.min(250, value + 5))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button><button className={snapToGrid ? "snap-toggle active" : "snap-toggle"} onClick={() => setPreferences((p) => ({ ...p, snapToGrid: !p.snapToGrid }))} title="Snap movement to an 8px grid">Snap 8</button></div></div>
                 <div className="preview-subtitle"><span className="engine-dot" /> LIVE JSON LAYOUT <span className="sim-tag">ELEMENT PREVIEW</span></div>
                 <div className="device-stage plain-preview-stage">
                   <div ref={previewCanvasRef} className={"plain-preview-canvas" + (preferences.showCanvasGrid ? "" : " no-canvas-grid")} style={{ aspectRatio: viewportPreset.replace(":", " / ") }}>
