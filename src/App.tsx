@@ -389,10 +389,10 @@ function App() {
                   <div className="plain-preview-canvas" style={{ transform: "scale(" + zoom / 100 + ")" }}>
                     {uiTreeElements.filter((element)=>element.type!=="root" && element.type!=="unknown").map((element)=>{
                       const node=getNodeAtPath(currentFile.content,element.path);
-                      if(!node || element.type==="panel") return <div key={element.path} className={element.path===selectedTreeElement?.path?"plain-sim-panel sim-selected":"plain-sim-panel"} style={{...getLabelAnchorStyle(node?.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)} title={element.name} />;
-                      if(element.type==="label") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-label sim-selected":"plain-sim-label"} style={{...getLabelAnchorStyle(node.anchor_from),color:typeof node.color==="string"?node.color:"#FFFFFF",...getElementBoxStyle(node)}} onClick={()=>{setSelectedElementPath(element.path);setNotice("Selected "+element.name+" in preview.");}}>{typeof node.text==="string"?node.text:element.name}</button>;
-                      if(element.type==="button") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-button sim-selected":"plain-sim-button"} style={{...getLabelAnchorStyle(node.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}>{getNestedLabelText(node) || element.name}</button>;
-                      if(element.type==="image") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-image sim-selected":"plain-sim-image"} style={{...getLabelAnchorStyle(node.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}><span>▧</span><small>{typeof node.texture==="string"?node.texture.split("/").pop():element.name}</small></button>;
+                      if(!node || element.type==="panel") return <div key={element.path} className={element.path===selectedTreeElement?.path?"plain-sim-panel sim-selected":"plain-sim-panel"} style={{...getAnchoredElementStyle(node)}} onClick={()=>setSelectedElementPath(element.path)} title={element.name} />;
+                      if(element.type==="label") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-label sim-selected":"plain-sim-label"} style={{...getAnchoredElementStyle(node),color:typeof node.color==="string"?node.color:"#FFFFFF"}} onClick={()=>{setSelectedElementPath(element.path);setNotice("Selected "+element.name+" in preview.");}}>{typeof node.text==="string"?node.text:element.name}</button>;
+                      if(element.type==="button") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-button sim-selected":"plain-sim-button"} style={{...getAnchoredElementStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}>{getNestedLabelText(node) || element.name}</button>;
+                      if(element.type==="image") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-image sim-selected":"plain-sim-image"} style={{...getAnchoredElementStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}><span>▧</span><small>{typeof node.texture==="string"?node.texture.split("/").pop():element.name}</small></button>;
                       return null;
                     })}
                     {!uiTreeElements.some((element)=>["panel","label","button","image"].includes(element.type)) && <div className="plain-preview-empty">No previewable UI elements in this file.</div>}
@@ -417,7 +417,8 @@ function App() {
                     <div className="inspector-section-heading">PROPERTIES</div>
                     {selectedTreeElement.type === "label" && <>
                       <label>Text content</label><input value={typeof selectedNode?.text === "string" ? selectedNode.text : ""} onChange={(event) => updateSelectedProperty("text", event.target.value)} />
-                      <label>Anchor position</label><select className="selected-element" value={typeof selectedNode?.anchor_from === "string" ? selectedNode.anchor_from : "center"} onChange={(event) => updateSelectedProperty("anchor_from", event.target.value)}>{["top_left","top_middle","top_right","left_middle","center","right_middle","bottom_left","bottom_middle","bottom_right"].map((anchor) => <option key={anchor} value={anchor}>{anchor.replaceAll("_", " ")}</option>)}</select>
+                      <label>Element anchor</label><select className="selected-element" value={typeof selectedNode?.anchor_from === "string" ? selectedNode.anchor_from : "top_left"} onChange={(event) => updateSelectedProperty("anchor_from", event.target.value)}>{["top_left","top_middle","top_right","left_middle","center","right_middle","bottom_left","bottom_middle","bottom_right"].map((anchor) => <option key={anchor} value={anchor}>{anchor.replaceAll("_", " ")}</option>)}</select>
+                      <label>Parent anchor</label><select className="selected-element" value={typeof selectedNode?.anchor_to === "string" ? selectedNode.anchor_to : "top_left"} onChange={(event) => updateSelectedProperty("anchor_to", event.target.value)}>{["top_left","top_middle","top_right","left_middle","center","right_middle","bottom_left","bottom_middle","bottom_right"].map((anchor) => <option key={anchor} value={anchor}>{anchor.replaceAll("_", " ")}</option>)}</select>
                       <label>Text color</label><div className="color-control"><input type="color" value={typeof selectedNode?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(selectedNode.color) ? selectedNode.color : "#FFFFFF"} onChange={(event) => updateSelectedProperty("color", event.target.value)} /><span>{typeof selectedNode?.color === "string" ? selectedNode.color.toUpperCase() : "#FFFFFF"}</span></div>
                     </>}
                     {selectedTreeElement.type === "panel" && <><label>Width</label><input value={Array.isArray(selectedNode?.size) ? String(selectedNode.size[0] ?? "") : ""} onChange={(event) => updateSelectedProperty("size", [event.target.value, ...(Array.isArray(selectedNode?.size) ? selectedNode.size.slice(1) : ["100%"])])} /><label>Height</label><input value={Array.isArray(selectedNode?.size) ? String(selectedNode.size[1] ?? "") : ""} onChange={(event) => updateSelectedProperty("size", [Array.isArray(selectedNode?.size) ? selectedNode.size[0] : "100%", event.target.value])} /></>}
@@ -446,20 +447,55 @@ function App() {
 
 
 
-function getElementBoxStyle(node: Record<string, unknown> | null): Record<string, string> {
+function getAnchoredElementStyle(node: Record<string, unknown> | null): Record<string, string> {
   if (!node) return {};
+
+  const anchorPoints: Record<string, { x: number; y: number }> = {
+    top_left: { x: 0, y: 0 },
+    top_middle: { x: 50, y: 0 },
+    top_right: { x: 100, y: 0 },
+    left_middle: { x: 0, y: 50 },
+    center: { x: 50, y: 50 },
+    right_middle: { x: 100, y: 50 },
+    bottom_left: { x: 0, y: 100 },
+    bottom_middle: { x: 50, y: 100 },
+    bottom_right: { x: 100, y: 100 },
+  };
+
+  const fromKey = typeof node.anchor_from === "string" ? node.anchor_from : "top_left";
+  const toKey = typeof node.anchor_to === "string" ? node.anchor_to : "top_left";
+  const from = anchorPoints[fromKey] ?? anchorPoints.top_left;
+  const to = anchorPoints[toKey] ?? anchorPoints.top_left;
   const size = Array.isArray(node.size) ? node.size : [];
   const offset = Array.isArray(node.offset) ? node.offset : [];
-  const width = size[0], height = size[1];
-  const style: Record<string,string> = {};
-  if (typeof width === "string" || typeof width === "number") style.width = typeof width === "number" ? width + "px" : width;
-  if (typeof height === "string" || typeof height === "number") style.height = typeof height === "number" ? height + "px" : height;
-  if (offset.length > 1) {
-    style.marginLeft = String(offset[0]) + "px";
-    style.marginTop = String(offset[1]) + "px";
+  const style: Record<string, string> = {
+    position: "absolute",
+    left: `calc(${to.x}% + ${toCssLength(offset[0])})`,
+    top: `calc(${to.y}% + ${toCssLength(offset[1])})`,
+    right: "auto",
+    bottom: "auto",
+    transform: `translate(${-from.x}%, ${-from.y}%)`,
+    boxSizing: "border-box",
+  };
+
+  const width = size[0];
+  const height = size[1];
+  if (typeof width === "string" || typeof width === "number") {
+    style.width = typeof width === "number" ? width + "px" : width;
   }
-  if (typeof node.alpha === "number") style.opacity = String(Math.max(0,Math.min(1,node.alpha)));
+  if (typeof height === "string" || typeof height === "number") {
+    style.height = typeof height === "number" ? height + "px" : height;
+  }
+  if (typeof node.alpha === "number") {
+    style.opacity = String(Math.max(0, Math.min(1, node.alpha)));
+  }
   return style;
+}
+
+function toCssLength(value: unknown): string {
+  if (typeof value === "number" && Number.isFinite(value)) return value + "px";
+  if (typeof value === "string" && value.trim()) return value.trim();
+  return "0px";
 }
 
 function getNestedLabelText(node: Record<string, unknown>): string {
