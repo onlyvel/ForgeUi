@@ -66,7 +66,6 @@ async function readStoredTextures(): Promise<Record<string, string>> {
   const database = await openTextureDatabase();
   return new Promise((resolve, reject) => {
     const request = database.transaction(TEXTURE_STORE_NAME, "readonly").objectStore(TEXTURE_STORE_NAME).get("all");
-    request.onsuccess = () => resolve(request.result && typeof request.result === "object" ? request.result as Record<string, string> : {});
     request.onerror = () => reject(request.error ?? new Error("Could not read texture storage."));
     request.onsuccess = () => { database.close(); resolve(request.result && typeof request.result === "object" ? request.result as Record<string, string> : {}); };
   });
