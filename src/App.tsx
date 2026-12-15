@@ -373,6 +373,11 @@ function App() {
   const [selectedElementPaths, setSelectedElementPaths] = useState<string[]>(["root_panel.controls.0.my_label"]);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [projectName, setProjectName] = useState("My First UI");
+  const [showProjectSettings, setShowProjectSettings] = useState(false);
+  const [packDescription, setPackDescription] = useState("A Minecraft Bedrock UI project");
+  const [packVersion, setPackVersion] = useState("1.0.0");
+  const [minEngineVersion, setMinEngineVersion] = useState("1.21.0");
+
   const [showPreview, setShowPreview] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
   const [notice, setNotice] = useState("All changes are local to this browser session.");
@@ -508,6 +513,47 @@ function App() {
       };
     }
   }, [currentFile, isJson, isUiDocument, textureAssets]);
+
+  function applyProjectSettings() {
+    const manifestFile = files.find((file) => file.path === "manifest.json");
+    if (!manifestFile) {
+      setNotice("Add a root manifest.json before editing pack metadata.");
+      setShowProjectSettings(false);
+      return;
+    }
+    const parseVersion = (value: string): number[] | null => {
+      const parts = value.trim().split(".");
+      if (parts.length !== 3 || parts.some((part) => !/^\\d+$/.test(part))) return null;
+      const numbers = parts.map(Number);
+      return numbers.every((part) => Number.isSafeInteger(part) && part >= 0) ? numbers : null;
+    };
+    const version = parseVersion(packVersion);
+    const engine = parseVersion(minEngineVersion);
+    if (!projectName.trim() || !packDescription.trim() || !version || !engine) {
+      setNotice("Enter a project name, description, and valid three-part versions (for example 1.21.0).");
+      return;
+    }
+    try {
+      const manifest = JSON.parse(manifestFile.content) as Record<string, unknown>;
+      if (!manifest.header || typeof manifest.header !== "object" || Array.isArray(manifest.header)) throw new Error("Manifest header is missing.");
+      const header = manifest.header as Record<string, unknown>;
+      header.name = projectName.trim();
+      header.description = packDescription.trim();
+      header.version = version;
+      header.min_engine_version = engine;
+      if (Array.isArray(manifest.modules)) {
+        manifest.modules = manifest.modules.map((module) => module && typeof module === "object" && !Array.isArray(module)
+          ? { ...(module as Record<string, unknown>), version }
+          : module);
+      }
+      setFiles((previous) => previous.map((file) => file.path === manifestFile.path ? { ...file, content: JSON.stringify(manifest, null, 2) } : file));
+      setProjectName(projectName.trim());
+      setShowProjectSettings(false);
+      setNotice("Project metadata updated in manifest.json.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not update manifest.json.");
+    }
+  }
 
   function createFromTemplate(template: { id: string; name: string; description: string; content: string }) {
     const basePath = "ui/" + template.id + ".json";
@@ -1278,7 +1324,7 @@ function App() {
           <div className="topbar-brand"><span className="mini-anvil"><Anvil /></span><strong>ForgeUi</strong><span className="topbar-slash">/</span><span className="topbar-project">Workspace</span></div>
           <div className="topbar-actions">
             <span className="save-state"><i /> {saveState}</span>
-            <button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
+            <button className="topbar-button" onClick={() => setShowProjectSettings(true)}>Project settings</button><button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
             <button className="topbar-button" onClick={() => { try { localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName })); setSaveState("SAVED LOCALLY"); setNotice("Workspace saved to this browser."); } catch { setSaveState("SAVE FAILED"); } }}>Save</button>
             <button className="topbar-button" onClick={downloadProject}>Source ZIP</button><button className="export-button" onClick={() => void downloadMcpack()}><Icon>↓</Icon> Export .mcpack</button>
           </div>
@@ -1506,6 +1552,18 @@ function App() {
                   </aside>
                 </div>
                 <div className="template-dialog-foot"><span>SUPPORTED</span><p>PNG · JPG · WEBP. Assets are stored locally in this browser and included in Source ZIP and .mcpack exports.</p></div>
+              </section>
+            </div>}
+            {showProjectSettings && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowProjectSettings(false); }}>
+              <section className="template-dialog project-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="project-settings-title">
+                <div className="template-dialog-head"><div><span className="template-kicker">PACK CONFIGURATION</span><h2 id="project-settings-title">Project settings</h2><p>Update resource-pack metadata written to the root manifest.json.</p></div><button className="template-close" onClick={() => setShowProjectSettings(false)} aria-label="Close project settings">×</button></div>
+                <div className="project-settings-form">
+                  <label>Project name<input value={projectName} onChange={(event) => setProjectName(event.target.value)} placeholder="My Bedrock UI Pack" /></label>
+                  <label>Pack description<textarea value={packDescription} onChange={(event) => setPackDescription(event.target.value)} rows={3} placeholder="Describe your resource pack" /></label>
+                  <div className="project-settings-row"><label>Pack version<input value={packVersion} onChange={(event) => setPackVersion(event.target.value)} placeholder="1.0.0" /></label><label>Minimum engine version<input value={minEngineVersion} onChange={(event) => setMinEngineVersion(event.target.value)} placeholder="1.21.0" /></label></div>
+                  <div className="project-settings-note"><strong>UUID handling</strong><span>Existing UUIDs are preserved. Export creates fresh UUIDs only for the starter placeholders.</span></div>
+                </div>
+                <div className="template-dialog-foot project-settings-actions"><span>MANIFEST.JSON</span><button className="export-button" onClick={applyProjectSettings}>Apply settings</button></div>
               </section>
             </div>}
             {showComponentLibrary && <div className="template-overlay component-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowComponentLibrary(false); }}>
