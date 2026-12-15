@@ -62,6 +62,18 @@ flowchart LR
     H --> I[".mcpack / Raw Files"]
 ```
 
+### Workspace shortcuts
+
+| Shortcut | Action |
+|---|---|
+| Ctrl/⌘ + S | Save workspace locally |
+| Ctrl/⌘ + Shift + F | Format JSON |
+| Ctrl/⌘ + Z | Undo editor change |
+| Ctrl/⌘ + Shift + Z or Ctrl/⌘ + Y | Redo editor change |
+| Ctrl/⌘ + D | Duplicate selected element |
+| Delete / Backspace | Delete selected element |
+| Escape | Select the root panel |
+
 ### A workspace built for making things
 
 | Workspace area | What it does |
@@ -88,7 +100,8 @@ flowchart LR
 - Touch-friendly multi-selection
 - Basic X/Y alignment and optional 8px snapping
 - Properties inspector and local workspace recovery
-- Undo/redo and advanced layout tools planned
+- Undo/redo history for editor changes
+- Advanced layout tools planned
 
     </td>
     <td width="50%" valign="top">
