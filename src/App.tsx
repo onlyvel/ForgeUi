@@ -250,7 +250,7 @@ function App() {
       const warnings = isUiDocument ? validateUiDocument(parsed, textureAssets) : [];
       return {
         label: warnings.some((item) => item.startsWith("ERROR:")) ? "Validation errors" : warnings.length ? "Needs review" : "Valid JSON",
-        detail: warnings.length ? warnings.length + " structure hint(s)" : isUiDocument ? "Syntax and UI structure passed" : "JSON syntax passed",
+        detail: warnings.length ? warnings.length + " validation finding(s)" : isUiDocument ? "Syntax and UI structure passed" : "JSON syntax passed",
         ok: !warnings.some((item) => item.startsWith("ERROR:")),
         warnings
       };
@@ -929,7 +929,7 @@ function App() {
                   <div className="validation-report-head"><strong>Validation report</strong><span>{validation.warnings.length} finding(s)</span><button onClick={() => setShowValidationDetails(false)}>×</button></div>
                   {!validation.ok && !validation.warnings.length && <p className="validation-report-item error">{validation.detail}</p>}
                   {validation.warnings.length === 0 && validation.ok && <p className="validation-report-clean">No issues found. {isUiDocument ? "Basic UI structure checks passed." : "JSON syntax is valid."}</p>}
-                  {validation.warnings.map((item, index) => <div className={"validation-report-item " + (item.startsWith("ERROR:") ? "error" : item.startsWith("REVIEW:") ? "review" : "warning")} key={item + index}><span>{item.startsWith("ERROR:") ? "ERROR" : item.startsWith("REVIEW:") ? "REVIEW" : "WARNING"}</span><p>{item.replace(/^(ERROR|REVIEW|WARNING):\\s*/, "")}</p></div>)}
+                  {validation.warnings.map((item, index) => <div className={"validation-report-item " + (item.startsWith("ERROR:") ? "error" : item.startsWith("REVIEW:") ? "review" : "warning")} key={item + index}><span>{item.startsWith("ERROR:") ? "ERROR" : item.startsWith("REVIEW:") ? "REVIEW" : "WARNING"}</span><p>{item.replace(/^(ERROR|REVIEW|WARNING):\s*/, "")}</p></div>)}
                   <p className="validation-report-note">Checks cover common UI structures, not the complete official Bedrock schema. Review compatibility in Minecraft before release.</p>
                 </div>}
                 <div className="code-editor">
