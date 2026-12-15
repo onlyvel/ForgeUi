@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import JSZip from "jszip";
-import { DEFAULT_PREFERENCES, type ForgePreferences, type ProjectFile, type WorkspaceProject, type UiTreeElement } from "./types";
+import { DEFAULT_PREFERENCES, type ForgePreferences, type ProjectFile, type WorkspaceProject } from "./types";
 import { bedrockTemplates, bedrockComponents } from "./data/templates";
 import { readStoredTextures, writeStoredTextures } from "./lib/texture-storage";
 import { validateUiDocument, getNodeAtPath, getMutableNodeAtPath, analyzeTextureUsage, collectUiTreeElements } from "./lib/ui-document";
@@ -381,8 +381,8 @@ function App() {
       header.min_engine_version = engine;
       header.uuid = headerUuid;
       if (Array.isArray(manifest.modules)) {
-        manifest.modules = manifest.modules.map((module) => module && typeof module === "object" && !Array.isArray(module)
-          ? { ...(module as Record<string, unknown>), version, ...(manifest.modules && manifest.modules.indexOf(module) === 0 ? { uuid: moduleUuid } : {}) }
+        manifest.modules = manifest.modules.map((module, index) => module && typeof module === "object" && !Array.isArray(module)
+          ? { ...(module as Record<string, unknown>), version, ...(index === 0 ? { uuid: moduleUuid } : {}) }
           : module);
       }
       setFiles((previous) => previous.map((file) => file.path === manifestFile.path ? { ...file, content: JSON.stringify(manifest, null, 2) } : file));
@@ -1730,5 +1730,4 @@ function App() {
   );
 }
 
-
-
+export default App;
