@@ -204,6 +204,7 @@ function App() {
 
   function removeOrDuplicateSelected(mode: "delete" | "duplicate") {
     if (!selectedTreeElement) { setNotice("Select an element first."); return; }
+    if (selectedTreeElement.path === "root_panel") { setNotice("The root panel is the UI container and cannot be deleted or duplicated here."); return; }
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
       const segments = selectedTreeElement.path.split(".");
