@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import JSZip from "jszip";
 
 type ProjectFile = { name: string; path: string; kind: string; content: string };
@@ -164,6 +164,24 @@ function App() {
       setNotice("Added " + key + " inside " + targetPanelPath.split(".").pop() + ". Properties may need adapting to the target Bedrock UI schema.");
     } catch {
       setNotice("Fix the JSON syntax before adding an element.");
+    }
+  }
+
+  function moveElementBy(path: string, deltaX: number, deltaY: number) {
+    if (!deltaX && !deltaY) return;
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      const node = getMutableNodeAtPath(parsed, path.split("."));
+      if (!node || typeof node !== "object" || Array.isArray(node)) return;
+      const record = node as Record<string, unknown>;
+      const offset = Array.isArray(record.offset) ? record.offset : [0, 0];
+      const currentX = Number.parseFloat(String(offset[0] ?? 0)) || 0;
+      const currentY = Number.parseFloat(String(offset[1] ?? 0)) || 0;
+      const scale = 100 / zoom;
+      record.offset = [Math.round((currentX + deltaX * scale) * 100) / 100, Math.round((currentY + deltaY * scale) * 100) / 100];
+      updateCurrentFile(JSON.stringify(parsed, null, 2));
+    } catch {
+      setNotice("Fix the JSON syntax before moving elements.");
     }
   }
 
@@ -459,7 +477,7 @@ function App() {
                             setSelectedElementPath(path);
                             const item = uiTreeElements.find((element) => element.path === path);
                             if (item) setNotice("Selected " + item.name + " in preview.");
-                          }, true)
+                          }, (path, deltaX, deltaY) => moveElementBy(path, deltaX, deltaY), true)
                         : <div className="plain-preview-empty">No root_panel found in this UI file.</div>;
                     })()}
                   </div>
@@ -574,6 +592,7 @@ function renderPreviewNode(
   path: string,
   selectedPath: string,
   onSelect: (path: string) => void,
+  onDrag: (path: string, deltaX: number, deltaY: number) => void,
   isRoot = false
 ): ReactNode {
   const type = typeof node.type === "string" ? node.type.toLowerCase() : "unknown";
@@ -586,12 +605,12 @@ function renderPreviewNode(
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return;
     const record = entry as Record<string, unknown>;
     if (typeof record.type === "string") {
-      children.push(renderPreviewNode(record, entryPath, selectedPath, onSelect));
+      children.push(renderPreviewNode(record, entryPath, selectedPath, onSelect, onDrag));
       return;
     }
     Object.entries(record).forEach(([key, value]) => {
       if (value && typeof value === "object" && !Array.isArray(value)) {
-        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, onSelect));
+        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, onSelect, onDrag));
       }
     });
   };
@@ -607,30 +626,46 @@ function renderPreviewNode(
 
   const style = getAnchoredElementStyle(node);
   const select = () => onSelect(path);
+  const dragProps = {
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+      if (event.button !== 0) return;
+      event.stopPropagation();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      select();
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+      event.stopPropagation();
+      if (event.buttons === 1) onDrag(path, event.movementX, event.movementY);
+    },
+    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
+      event.stopPropagation();
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    },
+  };
   if (type === "panel") {
     return (
-      <div key={path} className={selected ? "plain-sim-panel sim-selected" : "plain-sim-panel"} style={style} onClick={(event) => { event.stopPropagation(); select(); }} title={name}>
+      <div key={path} className={selected ? "plain-sim-panel sim-selected" : "plain-sim-panel"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(); }} title={name}>
         {children}
       </div>
     );
   }
   if (type === "label") {
     return (
-      <button key={path} type="button" className={selected ? "plain-sim-label sim-selected" : "plain-sim-label"} style={{ ...style, color: typeof node.color === "string" ? node.color : "#FFFFFF" }} onClick={(event) => { event.stopPropagation(); select(); }}>
+      <button key={path} type="button" className={selected ? "plain-sim-label sim-selected" : "plain-sim-label"} style={{ ...style, color: typeof node.color === "string" ? node.color : "#FFFFFF", touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(); }}>
         {typeof node.text === "string" ? node.text : name}
       </button>
     );
   }
   if (type === "button") {
     return (
-      <div key={path} role="button" tabIndex={0} className={selected ? "plain-sim-button sim-selected" : "plain-sim-button"} style={style} onClick={(event) => { event.stopPropagation(); select(); }}>
+      <div key={path} role="button" tabIndex={0} className={selected ? "plain-sim-button sim-selected" : "plain-sim-button"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(); }}>
         {getNestedLabelText(node) || name}
       </div>
     );
   }
   if (type === "image") {
     return (
-      <button key={path} type="button" className={selected ? "plain-sim-image sim-selected" : "plain-sim-image"} style={style} onClick={(event) => { event.stopPropagation(); select(); }}>
+      <button key={path} type="button" className={selected ? "plain-sim-image sim-selected" : "plain-sim-image"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(); }}>
         <span>▧</span><small>{typeof node.texture === "string" ? node.texture.split("/").pop() : name}</small>
       </button>
     );
