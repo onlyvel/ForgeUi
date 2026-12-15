@@ -1314,3 +1314,19 @@ body{
   .style-preset-button>span{font-size:9px}
   .style-preset-button>small{font-size:6px}
 }
+
+
+/* Undo and redo history controls */
+.history-action{
+  display:inline-flex!important;align-items:center;gap:5px;
+}
+.history-action>span{
+  color:#e5a184;font-size:15px;line-height:1;
+}
+.history-action>small{
+  display:inline-grid;place-items:center;min-width:15px;height:15px;padding:0 3px;
+  border:1px solid #45484d;border-radius:4px;color:#aeb2b7;
+  font:600 8px var(--font-code);
+}
+.history-action:disabled>span{color:#62666c}
+.history-action:disabled>small{opacity:.5}
