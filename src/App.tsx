@@ -374,6 +374,7 @@ function App() {
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [projectName, setProjectName] = useState("My First UI");
   const [showProjectSettings, setShowProjectSettings] = useState(false);
+  const [showExportCenter, setShowExportCenter] = useState(false);
   const [packDescription, setPackDescription] = useState("A Minecraft Bedrock UI project");
   const [packVersion, setPackVersion] = useState("1.0.0");
   const [minEngineVersion, setMinEngineVersion] = useState("1.21.0");
@@ -475,6 +476,49 @@ function App() {
   const currentFile = files.find((file) => file.path === activeFile) ?? files[0];
   const textureUsage = useMemo(() => analyzeTextureUsage(files, textureAssets), [files, textureAssets]);
   const filteredTextureEntries = Object.entries(textureAssets).filter(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase()) && (assetFilterMode === "all" || (assetFilterMode === "unused" ? (textureUsage.assetUsage[path] ?? 0) === 0 : (textureUsage.assetUsage[path] ?? 0) > 0)));
+  const exportReport = useMemo(() => {
+    const checks: { title: string; detail: string; status: "PASS" | "WARN" | "FAIL" }[] = [];
+    const manifestFile = files.find((file) => file.path === "manifest.json");
+    if (!manifestFile) {
+      checks.push({ title: "Resource pack manifest", detail: "Root manifest.json is missing.", status: "FAIL" });
+    } else {
+      try {
+        const manifest = JSON.parse(manifestFile.content) as Record<string, unknown>;
+        const header = manifest.header && typeof manifest.header === "object" ? manifest.header as Record<string, unknown> : null;
+        const modules = Array.isArray(manifest.modules) ? manifest.modules : [];
+        checks.push({ title: "Manifest JSON", detail: "manifest.json parses successfully.", status: "PASS" });
+        checks.push({ title: "Header and modules", detail: header && modules.length ? "Header and at least one module are present." : "Add a header and at least one module.", status: header && modules.length ? "PASS" : "FAIL" });
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        const headerUuid = header?.uuid;
+        const moduleUuids = modules.map((module) => module && typeof module === "object" ? (module as Record<string, unknown>).uuid : null);
+        const uuids = [headerUuid, ...moduleUuids];
+        const validUuids = uuids.every((value) => typeof value === "string" && (value === "00000000-0000-4000-8000-000000000001" || value === "00000000-0000-4000-8000-000000000002" || uuidPattern.test(value)));
+        checks.push({ title: "Manifest UUIDs", detail: validUuids ? "UUID values look valid; starter placeholders are replaced during export." : "One or more UUID values are invalid.", status: validUuids ? "PASS" : "FAIL" });
+      } catch {
+        checks.push({ title: "Manifest JSON", detail: "manifest.json contains invalid JSON.", status: "FAIL" });
+      }
+    }
+    const paths = files.map((file) => file.path.replace(/\\\\/g, "/").replace(/^\\/+/, ""));
+    const duplicates = paths.filter((path, index) => paths.indexOf(path) !== index);
+    const unsafe = paths.some((path) => !path || path.split("/").some((segment) => !segment || segment === "." || segment === ".."));
+    checks.push({ title: "Project file paths", detail: unsafe ? "One or more file paths are invalid." : duplicates.length ? "Duplicate file paths were found." : files.length + " project files have unique, safe paths.", status: unsafe || duplicates.length ? "FAIL" : "PASS" });
+    let invalidJson = 0;
+    let uiDocuments = 0;
+    for (const file of files.filter((item) => item.path.toLowerCase().endsWith(".json"))) {
+      try {
+        const parsed = JSON.parse(file.content);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && "root_panel" in parsed) {
+          uiDocuments += 1;
+          if (!validateUiDocument(parsed, textureAssets).every((hint) => !hint.startsWith("ERROR:"))) invalidJson += 1;
+        }
+      } catch { invalidJson += 1; }
+    }
+    checks.push({ title: "JSON documents", detail: invalidJson ? invalidJson + " JSON file(s) need correction." : "All " + files.filter((file) => file.path.toLowerCase().endsWith(".json")).length + " JSON file(s) parse successfully.", status: invalidJson ? "FAIL" : "PASS" });
+    checks.push({ title: "UI document review", detail: uiDocuments ? uiDocuments + " UI document(s) detected. Preview validation is a guide, not an official Bedrock schema check." : "No UI document with root_panel was detected.", status: uiDocuments ? "WARN" : "WARN" });
+    const collisions = Object.keys(textureAssets).filter((path) => paths.includes(path));
+    checks.push({ title: "Texture assets", detail: collisions.length ? collisions.length + " texture path(s) conflict with project files." : Object.keys(textureAssets).length + " imported texture asset(s); no path conflicts.", status: collisions.length ? "FAIL" : "PASS" });
+    return checks;
+  }, [files, textureAssets]);
   const lineCount = currentFile.content.split("\n").length;
   const uiTreeElements = collectUiTreeElements(currentFile.content);
   const selectedTreeElement = uiTreeElements.find((element) => element.path === selectedElementPath) ?? uiTreeElements.find((element) => element.type === "label") ?? uiTreeElements[0];
@@ -1350,7 +1394,7 @@ function App() {
             <span className="save-state"><i /> {saveState}</span>
             <button className="topbar-button" onClick={openProjectSettings}>Project settings</button><button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
             <button className="topbar-button" onClick={() => { try { localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName })); setSaveState("SAVED LOCALLY"); setNotice("Workspace saved to this browser."); } catch { setSaveState("SAVE FAILED"); } }}>Save</button>
-            <button className="topbar-button" onClick={downloadProject}>Source ZIP</button><button className="export-button" onClick={() => void downloadMcpack()}><Icon>↓</Icon> Export .mcpack</button>
+            <button className="topbar-button" onClick={downloadProject}>Source ZIP</button><button className="export-button" onClick={() => setShowExportCenter(true)}><Icon>↓</Icon> Export Center</button>
           </div>
         </header>
 
@@ -1576,6 +1620,14 @@ function App() {
                   </aside>
                 </div>
                 <div className="template-dialog-foot"><span>SUPPORTED</span><p>PNG · JPG · WEBP. Assets are stored locally in this browser and included in Source ZIP and .mcpack exports.</p></div>
+              </section>
+            </div>}
+            {showExportCenter && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExportCenter(false); }}>
+              <section className="template-dialog export-center-dialog" role="dialog" aria-modal="true" aria-labelledby="export-center-title">
+                <div className="template-dialog-head"><div><span className="template-kicker">BUILD & PACKAGE</span><h2 id="export-center-title">Export Center</h2><p>Review your pack structure before generating the Minecraft Bedrock package.</p></div><button className="template-close" onClick={() => setShowExportCenter(false)} aria-label="Close export center">×</button></div>
+                <div className="export-center-summary"><div><strong>{files.length}</strong><span>PROJECT FILES</span></div><div><strong>{Object.keys(textureAssets).length}</strong><span>TEXTURE ASSETS</span></div><div><strong>{exportReport.filter((item) => item.status === "FAIL").length}</strong><span>BLOCKING ISSUES</span></div></div>
+                <div className="export-check-list">{exportReport.map((item) => <div className="export-check-row" key={item.title}><span className={"export-check-status status-" + item.status.toLowerCase()}>{item.status === "PASS" ? "✓" : item.status === "WARN" ? "!" : "×"}</span><div><strong>{item.title}</strong><p>{item.detail}</p></div></div>)}</div>
+                <div className="export-center-foot"><span>PACKAGING DOES NOT GUARANTEE IN-GAME UI COMPATIBILITY.</span><div><button className="topbar-button" onClick={() => setShowExportCenter(false)}>Close</button><button className="export-button" disabled={exportReport.some((item) => item.status === "FAIL")} onClick={() => { setShowExportCenter(false); void downloadMcpack(); }}><Icon>↓</Icon> Build .mcpack</button></div></div>
               </section>
             </div>}
             {showProjectSettings && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowProjectSettings(false); }}>
