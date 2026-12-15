@@ -83,6 +83,8 @@ function App() {
   const [activeFile, setActiveFile] = useState(starterFiles[0].path);
   const [files, setFiles] = useState(starterFiles);
   const [textureAssets, setTextureAssets] = useState<Record<string, string>>({});
+  const [showAssets, setShowAssets] = useState(false);
+  const [assetFilter, setAssetFilter] = useState("");
   const [selectedElementPath, setSelectedElementPath] = useState("root_panel.controls.0.my_label");
   const [selectedElementPaths, setSelectedElementPaths] = useState<string[]>(["root_panel.controls.0.my_label"]);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
@@ -787,7 +789,7 @@ function App() {
             </nav>
             <div className={(showPreview ? "editor-layout" : "editor-layout preview-hidden") + (previewFocus ? " preview-focus" : "")}>
               <aside className={"file-panel mobile-panel" + (mobilePanel === "explorer" ? " mobile-active" : "")}>
-                <div className="panel-heading"><span>EXPLORER</span><div className="explorer-heading-actions"><button onClick={() => importInputRef.current?.click()} title="Import source ZIP">↑</button><button onClick={addFile} title="New file">＋</button></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div>
+                <div className="panel-heading"><span>EXPLORER</span><div className="explorer-heading-actions"><button onClick={() => setShowAssets(true)} title="Open texture asset manager">▧</button><button onClick={() => importInputRef.current?.click()} title="Import source ZIP">↑</button><button onClick={addFile} title="New file">＋</button></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div>
                 <div className="explorer-search"><span>⌕</span><input value={treeFilter} onChange={(event) => setTreeFilter(event.target.value)} placeholder="Filter files..." aria-label="Filter project files" /></div><div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
                   <div className="tree-folder"><Icon>⌄</Icon><span>ui</span></div>
                   {visibleFiles.filter((file) => file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => openProjectFile(file.path)}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon>{file.name}</button>)}
@@ -882,7 +884,7 @@ function App() {
                       <label>Line height</label><input type="number" min="0.8" max="3" step="0.1" value={Number(selectedNode?.line_height ?? 1.3)} onChange={(event) => updateSelectedProperty("line_height", Number(event.target.value))} />
                     </>}
                     {selectedTreeElement.type === "panel" && <><label>Panel background</label><div className="color-control"><input type="color" value={typeof selectedNode?.background_color === "string" && /^#[0-9a-fA-F]{6}$/.test(selectedNode.background_color) ? selectedNode.background_color : "#292C30"} onChange={(event) => updateSelectedProperty("background_color", event.target.value)} /><span>{typeof selectedNode?.background_color === "string" ? selectedNode.background_color.toUpperCase() : "DEFAULT"}</span></div><label>Width</label><input value={Array.isArray(selectedNode?.size) ? String(selectedNode.size[0] ?? "") : ""} onChange={(event) => updateSelectedProperty("size", [event.target.value, ...(Array.isArray(selectedNode?.size) ? selectedNode.size.slice(1) : ["100%"])])} /><label>Height</label><input value={Array.isArray(selectedNode?.size) ? String(selectedNode.size[1] ?? "") : ""} onChange={(event) => updateSelectedProperty("size", [Array.isArray(selectedNode?.size) ? selectedNode.size[0] : "100%", event.target.value])} /></>}
-                    {selectedTreeElement.type === "image" && <><label>Texture reference</label><input value={typeof selectedNode?.texture === "string" ? selectedNode.texture : ""} onChange={(event) => updateSelectedProperty("texture", event.target.value)} /><label>Image size (width, height)</label><input value={Array.isArray(selectedNode?.size) ? selectedNode.size.join(", ") : ""} onChange={(event) => updateSelectedProperty("size", event.target.value.split(",").map((part) => part.trim()))} /><label>Image opacity</label><input type="number" min="0" max="1" step="0.05" value={Number(selectedNode?.alpha ?? 1)} onChange={(event) => updateSelectedProperty("alpha", Number(event.target.value))} /></>}
+                    {selectedTreeElement.type === "image" && <><label>Texture reference</label><input value={typeof selectedNode?.texture === "string" ? selectedNode.texture : ""} onChange={(event) => updateSelectedProperty("texture", event.target.value)} /><button className="asset-choose-button" onClick={() => setShowAssets(true)}>Browse imported textures <span>{Object.keys(textureAssets).length}</span></button><label>Image size (width, height)</label><input value={Array.isArray(selectedNode?.size) ? selectedNode.size.join(", ") : ""} onChange={(event) => updateSelectedProperty("size", event.target.value.split(",").map((part) => part.trim()))} /><label>Image opacity</label><input type="number" min="0" max="1" step="0.05" value={Number(selectedNode?.alpha ?? 1)} onChange={(event) => updateSelectedProperty("alpha", Number(event.target.value))} /></>}
                     {selectedTreeElement.type === "button" && <><label>Button size</label><input value={Array.isArray(selectedNode?.size) ? selectedNode.size.join(", ") : ""} onChange={(event) => updateSelectedProperty("size", event.target.value.split(",").map((part) => part.trim()))} /></>}
                     <div className="inspector-section-heading">ELEMENT INFO</div>
                     <div className="inspector-meta"><span>Type</span><strong>{selectedTreeElement.type}</strong><span>Element ID</span><strong>{selectedTreeElement.name}</strong><span>Source</span><strong>{currentFile.name}</strong></div>
@@ -892,6 +894,45 @@ function App() {
               </aside>}
             </div>
 
+            {showAssets && <div className="template-overlay asset-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAssets(false); }}>
+              <section className="template-dialog asset-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-dialog-title">
+                <div className="template-dialog-head">
+                  <div><span className="template-kicker">PROJECT LIBRARY</span><h2 id="asset-dialog-title">Texture assets</h2><p>Browse imported images and assign one to the selected image element.</p></div>
+                  <button className="template-close" onClick={() => setShowAssets(false)} aria-label="Close texture manager">×</button>
+                </div>
+                <div className="asset-toolbar">
+                  <input value={assetFilter} onChange={(event) => setAssetFilter(event.target.value)} placeholder="Search texture paths..." aria-label="Search texture assets" />
+                  <button onClick={() => importInputRef.current?.click()}>＋ Import ZIP</button>
+                  <span>{Object.keys(textureAssets).length} assets</span>
+                </div>
+                <div className="asset-grid">
+                  {Object.entries(textureAssets).filter(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase())).map(([path, source]) => {
+                    const basename = path.split("/").pop() || path;
+                    const isAssigned = typeof selectedNode?.texture === "string" && (selectedNode.texture === path || selectedNode.texture.split("/").pop() === basename);
+                    return <article className="asset-card" key={path}>
+                      <div className="asset-thumb"><img src={source} alt={basename} /></div>
+                      <div className="asset-card-copy"><strong title={basename}>{basename}</strong><small title={path}>{path}</small></div>
+                      <button className="asset-assign" onClick={() => {
+                        if (selectedTreeElement?.type !== "image") {
+                          setNotice("Select an image element in the Inspector before assigning a texture.");
+                          return;
+                        }
+                        updateSelectedProperty("texture", path);
+                        setShowAssets(false);
+                        setNotice("Assigned " + basename + " to " + selectedTreeElement.name + ".");
+                      }} disabled={selectedTreeElement?.type !== "image"}>{isAssigned ? "Assigned" : "Use texture"}</button>
+                      <button className="asset-remove" title={"Remove " + basename} onClick={() => {
+                        setTextureAssets((previous) => { const next = { ...previous }; delete next[path]; return next; });
+                        setNotice("Removed texture asset " + basename + ".");
+                      }}>×</button>
+                    </article>;
+                  })}
+                  {!Object.keys(textureAssets).length && <div className="asset-empty"><span>▧</span><strong>No texture assets yet</strong><p>Import a project ZIP containing PNG, JPG, or WebP images. Texture paths are preserved from the archive.</p></div>}
+                  {!!Object.keys(textureAssets).length && !Object.entries(textureAssets).some(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase())) && <div className="asset-empty"><strong>No matching textures</strong><p>Try a different filename or folder name.</p></div>}
+                </div>
+                <div className="template-dialog-foot"><span>SUPPORTED</span><p>PNG · JPG · WEBP. Imported images are held in this browser session and are not included in JSON source files.</p></div>
+              </section>
+            </div>}
             {showTemplates && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowTemplates(false); }}>
               <section className="template-dialog" role="dialog" aria-modal="true" aria-labelledby="template-dialog-title">
                 <div className="template-dialog-head">
