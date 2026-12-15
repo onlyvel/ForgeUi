@@ -52,6 +52,7 @@ function Icon({ children }: { children: string }) {
 
 function App() {
   const [activeView, setActiveView] = useState("Workspace");
+  const [mobilePanel, setMobilePanel] = useState("code");
   const [activeFile, setActiveFile] = useState(starterFiles[0].path);
   const [files, setFiles] = useState(starterFiles);
   const [selectedElementPath, setSelectedElementPath] = useState("root_panel.controls.0.my_label");
@@ -358,8 +359,14 @@ function App() {
               <div className="toolbar-right"><span className="notice-text">{notice}</span><button className="icon-button" onClick={addFile} title="Add file">＋</button></div>
             </div>
 
+            <nav className="mobile-workspace-tabs" aria-label="Workspace panels">
+              <button className={mobilePanel === "explorer" ? "active" : ""} onClick={() => setMobilePanel("explorer")}><span>01</span> Explorer</button>
+              <button className={mobilePanel === "code" ? "active" : ""} onClick={() => setMobilePanel("code")}><span>02</span> Code</button>
+              <button className={mobilePanel === "preview" ? "active" : ""} onClick={() => { setMobilePanel("preview"); setShowPreview(true); }}><span>03</span> Preview</button>
+              <button className={mobilePanel === "inspector" ? "active" : ""} onClick={() => { setMobilePanel("inspector"); setShowInspector(true); }}><span>04</span> Inspect</button>
+            </nav>
             <div className={showPreview ? "editor-layout" : "editor-layout preview-hidden"}>
-              <aside className="file-panel">
+              <aside className={"file-panel mobile-panel" + (mobilePanel === "explorer" ? " mobile-active" : "")}>
                 <div className="panel-heading"><span>EXPLORER</span><button onClick={addFile} title="New file">＋</button></div>
                 <div className="explorer-search"><span>⌕</span><input value={treeFilter} onChange={(event) => setTreeFilter(event.target.value)} placeholder="Filter files..." aria-label="Filter project files" /></div><div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
                   <div className="tree-folder"><Icon>⌄</Icon><span>ui</span></div>
@@ -382,7 +389,7 @@ function App() {
                 <div className="explorer-foot"><span className="tiny-status" /> {files.length} files in project</div>
               </aside>
 
-              <section className="code-panel">
+              <section className={"code-panel mobile-panel" + (mobilePanel === "code" ? " mobile-active" : "")}>
                 <div className="tab-strip"><div className="file-tab"><span className="json-mark">{isJson ? "{}" : "·"}</span>{currentFile.name}<span className="tab-close">×</span></div><span className="tab-path">{currentFile.path}</span></div>
                 <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={validation.ok ? "validation valid" : "validation invalid"}><i />{validation.label}</span><button onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button></div></div>
                 <div className="code-editor">
@@ -392,7 +399,7 @@ function App() {
                 <div className="editor-statusbar"><span>{currentFile.name}</span><span>{lineCount} lines <b>·</b> UTF-8 <b>·</b> {isJson ? "JSON" : "TEXT"}</span></div>
               </section>
 
-              {showPreview && <section className="preview-panel">
+              {showPreview && <section className={"preview-panel mobile-panel" + (mobilePanel === "preview" ? " mobile-active" : "")}>
                 <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><span className="viewport-chip">CANVAS</span><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button></div></div>
                 <div className="preview-subtitle"><span className="engine-dot" /> LIVE JSON LAYOUT <span className="sim-tag">ELEMENT PREVIEW</span></div>
                 <div className="device-stage plain-preview-stage">
@@ -411,7 +418,7 @@ function App() {
                 </div>
                 <div className="preview-legend"><i /> Plain layout canvas <span>·</span> Select elements directly to edit properties</div>
               </section>}
-              {showInspector && <aside className="inspector-panel">
+              {showInspector && <aside className={"inspector-panel mobile-panel" + (mobilePanel === "inspector" ? " mobile-active" : "")}>
                 <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={() => addElementToJson("label")} title="Quick add label">＋ Label</button></div>
                 <div className="inspector-content">
                   <div className="inspector-section-heading">ELEMENT SYSTEM</div>
