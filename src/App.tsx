@@ -545,7 +545,7 @@ function App() {
 
               <section className={"code-panel mobile-panel" + (mobilePanel === "code" ? " mobile-active" : "")}>
                 <div className="tab-strip"><div className="file-tab"><span className="json-mark">{isJson ? "{}" : "·"}</span>{currentFile.name}<span className="tab-close">×</span></div><span className="tab-path">{currentFile.path}</span></div>
-                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={validation.ok ? "validation valid" : "validation invalid"}><i />{validation.label}</span><button onClick={() => setNotice(validation.warnings.length ? validation.warnings.join(" • ") : validation.ok ? "JSON syntax and basic UI structure checks passed." : validation.detail)}>Validate UI</button><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
+                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={!validation.ok ? "validation invalid" : validation.warnings.length ? "validation warning" : "validation valid"}><i />{validation.label}</span><button onClick={() => setNotice(validation.warnings.length ? validation.warnings.join(" • ") : validation.ok ? "JSON syntax and basic UI structure checks passed." : validation.detail)}>Validate UI</button><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
                 <div className="code-editor">
                   <div className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, index) => <span key={index}>{index + 1}</span>)}</div>
                   <textarea spellCheck={false} aria-label={"Code editor for " + currentFile.name} value={currentFile.content} onChange={(event) => updateCurrentFile(event.target.value)} />
@@ -621,7 +621,7 @@ function App() {
             </div>
 
             <div className="bottom-dock">
-              <div className="dock-left"><span className={validation.ok ? "dock-check" : "dock-error"}>{validation.ok ? "✓" : "!"}</span><strong>{validation.detail}</strong><span className="dock-divider" /><span>{files.length} project files</span></div>
+              <div className="dock-left"><span className={!validation.ok ? "dock-error" : validation.warnings.length ? "dock-warning" : "dock-check"}>{validation.ok ? "✓" : "!"}</span><strong>{validation.detail}</strong><span className="dock-divider" /><span>{files.length} project files</span></div>
               <div className="dock-right"><button onClick={() => setShowInspector((value) => !value)}>{showInspector ? "Hide inspector" : "Show inspector"}</button><span>CORE ENGINE PREVIEW</span></div>
             </div>
 
