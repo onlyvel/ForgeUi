@@ -113,6 +113,249 @@ const bedrockTemplates = [
   }
 ];
 
+const bedrockComponents = [
+  {
+    "id": "status_card",
+    "name": "Status Card",
+    "category": "DISPLAY",
+    "description": "Compact panel with a title and supporting status.",
+    "node": {
+      "type": "panel",
+      "size": [
+        240,
+        76
+      ],
+      "background_color": "#292D32",
+      "anchor_from": "center",
+      "anchor_to": "center",
+      "controls": [
+        {
+          "status_title": {
+            "type": "label",
+            "text": "SYSTEM STATUS",
+            "color": "#F16436",
+            "font_size": 12,
+            "anchor_from": "top_left",
+            "anchor_to": "top_left",
+            "offset": [
+              14,
+              12
+            ]
+          }
+        },
+        {
+          "status_value": {
+            "type": "label",
+            "text": "All systems operational",
+            "color": "#FFFFFF",
+            "font_size": 16,
+            "anchor_from": "top_left",
+            "anchor_to": "top_left",
+            "offset": [
+              14,
+              38
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "action_button",
+    "name": "Action Button",
+    "category": "INTERACTION",
+    "description": "Button control with a centered label.",
+    "node": {
+      "type": "button",
+      "size": [
+        148,
+        42
+      ],
+      "background_color": "#F16436",
+      "anchor_from": "center",
+      "anchor_to": "center",
+      "controls": [
+        {
+          "action_label": {
+            "type": "label",
+            "text": "CLICK TO ACTION",
+            "color": "#FFFFFF",
+            "font_size": 12,
+            "anchor_from": "center",
+            "anchor_to": "center"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "section_heading",
+    "name": "Section Heading",
+    "category": "TYPOGRAPHY",
+    "description": "A clear heading with a small accent subtitle.",
+    "node": {
+      "type": "panel",
+      "size": [
+        280,
+        54
+      ],
+      "anchor_from": "center",
+      "anchor_to": "center",
+      "controls": [
+        {
+          "section_title": {
+            "type": "label",
+            "text": "SECTION TITLE",
+            "color": "#FFFFFF",
+            "font_size": 18,
+            "anchor_from": "top_left",
+            "anchor_to": "top_left",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "section_subtitle": {
+            "type": "label",
+            "text": "A short supporting description",
+            "color": "#B8BEC5",
+            "font_size": 11,
+            "anchor_from": "top_left",
+            "anchor_to": "top_left",
+            "offset": [
+              0,
+              28
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "divider",
+    "name": "Divider",
+    "category": "LAYOUT",
+    "description": "A thin horizontal separator line.",
+    "node": {
+      "type": "panel",
+      "size": [
+        260,
+        2
+      ],
+      "background_color": "#777F88",
+      "anchor_from": "center",
+      "anchor_to": "center"
+    }
+  },
+  {
+    "id": "progress_meter",
+    "name": "Progress Meter",
+    "category": "DISPLAY",
+    "description": "A progress track with a filled portion and percentage label.",
+    "node": {
+      "type": "panel",
+      "size": [
+        250,
+        38
+      ],
+      "anchor_from": "center",
+      "anchor_to": "center",
+      "controls": [
+        {
+          "progress_track": {
+            "type": "panel",
+            "size": [
+              250,
+              8
+            ],
+            "background_color": "#41474E",
+            "anchor_from": "top_left",
+            "anchor_to": "top_left",
+            "offset": [
+              0,
+              0
+            ],
+            "controls": [
+              {
+                "progress_fill": {
+                  "type": "panel",
+                  "size": [
+                    160,
+                    8
+                  ],
+                  "background_color": "#F16436"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "progress_text": {
+            "type": "label",
+            "text": "PROGRESS     64%",
+            "color": "#FFFFFF",
+            "font_size": 11,
+            "anchor_from": "top_left",
+            "anchor_to": "top_left",
+            "offset": [
+              0,
+              17
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "notice_banner",
+    "name": "Notice Banner",
+    "category": "FEEDBACK",
+    "description": "A highlighted notification strip with a message.",
+    "node": {
+      "type": "panel",
+      "size": [
+        300,
+        58
+      ],
+      "background_color": "#3A2A24",
+      "anchor_from": "center",
+      "anchor_to": "center",
+      "controls": [
+        {
+          "notice_title": {
+            "type": "label",
+            "text": "NOTICE",
+            "color": "#F58A62",
+            "font_size": 12,
+            "anchor_from": "top_left",
+            "anchor_to": "top_left",
+            "offset": [
+              12,
+              8
+            ]
+          }
+        },
+        {
+          "notice_message": {
+            "type": "label",
+            "text": "Your changes have been saved.",
+            "color": "#FFFFFF",
+            "font_size": 12,
+            "anchor_from": "top_left",
+            "anchor_to": "top_left",
+            "offset": [
+              12,
+              30
+            ]
+          }
+        }
+      ]
+    }
+  }
+] as const;
+
 function App() {
   const [activeView, setActiveView] = useState("Workspace");
   const [mobilePanel, setMobilePanel] = useState("code");
@@ -136,6 +379,8 @@ function App() {
   const [zoom, setZoom] = useState(100);
   const [viewportPreset, setViewportPreset] = useState("16:9");
   const [showTemplates, setShowTemplates] = useState(false);
+  const [showComponentLibrary, setShowComponentLibrary] = useState(false);
+  const [componentFilter, setComponentFilter] = useState("ALL");
   const [previewFocus, setPreviewFocus] = useState(false);
   const [snapToGrid, setSnapToGrid] = useState(false);
   const [treeFilter, setTreeFilter] = useState("");
@@ -415,6 +660,59 @@ function App() {
       setNotice("Added " + key + " inside " + targetPanelPath.split(".").pop() + ". Properties may need adapting to the target Bedrock UI schema.");
     } catch {
       setNotice("Fix the JSON syntax before adding an element.");
+    }
+  }
+
+  function insertLibraryComponent(component: typeof bedrockComponents[number]) {
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { setNotice("The active JSON must have an object at its root."); return; }
+      const root = parsed as Record<string, unknown>;
+      const rootPanel = root.root_panel;
+      if (!rootPanel || typeof rootPanel !== "object" || Array.isArray(rootPanel)) { setNotice("Open a UI JSON file containing root_panel first."); return; }
+      let targetPath = "root_panel";
+      let target: unknown = rootPanel;
+      const selected = getMutableNodeAtPath(parsed, selectedElementPath.split("."));
+      if (selected && typeof selected === "object" && !Array.isArray(selected) && (selected as Record<string, unknown>).type === "panel") {
+        target = selected;
+        targetPath = selectedElementPath;
+      }
+      const panel = target as Record<string, unknown>;
+      if (!Array.isArray(panel.controls)) panel.controls = [];
+      const existing = new Set<string>();
+      const collect = (value: unknown) => {
+        if (Array.isArray(value)) value.forEach(collect);
+        else if (value && typeof value === "object") Object.entries(value as Record<string, unknown>).forEach(([key, child]) => { existing.add(key); collect(child); });
+      };
+      collect(parsed);
+      const base = component.id;
+      let key = base;
+      let suffix = 2;
+      while (existing.has(key)) key = base + "_" + suffix++;
+      const clone = JSON.parse(JSON.stringify(component.node)) as Record<string, unknown>;
+      const renameChildren = (value: unknown) => {
+        if (Array.isArray(value)) value.forEach(renameChildren);
+        else if (value && typeof value === "object") Object.entries(value as Record<string, unknown>).forEach(([childKey, child]) => {
+          if (child && typeof child === "object" && !Array.isArray(child)) {
+            const record = value as Record<string, unknown>;
+            const unique = childKey + "_" + key;
+            delete record[childKey];
+            record[unique] = child;
+            renameChildren(child);
+          }
+        });
+      };
+      renameChildren(clone.controls);
+      (panel.controls as unknown[]).push({ [key]: clone });
+      updateCurrentFile(JSON.stringify(parsed, null, 2));
+      const newPath = targetPath + ".controls." + ((panel.controls as unknown[]).length - 1) + "." + key;
+      setSelectedElementPath(newPath);
+      setSelectedElementPaths([newPath]);
+      setShowComponentLibrary(false);
+      setMobilePanel("code");
+      setNotice("Inserted " + component.name + " into " + targetPath + ".");
+    } catch {
+      setNotice("Fix the JSON syntax before inserting a component.");
     }
   }
 
@@ -889,7 +1187,7 @@ function App() {
           <>
             <div className="project-toolbar">
               <div className="project-title-wrap"><span className="crumb-muted">PROJECT</span><input aria-label="Project name" value={projectName} onChange={(event) => setProjectName(event.target.value)} /><span className="project-badge">BEDROCK UI</span></div>
-              <div className="toolbar-right"><span className="notice-text">{notice}</span><button className="template-open-button" onClick={() => setShowTemplates(true)}><span>▦</span> Templates</button><button className="icon-button" onClick={addFile} title="Add file">＋</button></div>
+              <div className="toolbar-right"><span className="notice-text">{notice}</span><button className="template-open-button" onClick={() => setShowTemplates(true)}><span>▦</span> Templates</button><button className="component-open-button" onClick={() => setShowComponentLibrary(true)}><span>＋</span> Components</button><button className="icon-button" onClick={addFile} title="Add file">＋</button></div>
             </div>
 
             <nav className="mobile-workspace-tabs" aria-label="Workspace panels">
@@ -1082,6 +1380,14 @@ function App() {
                   </aside>
                 </div>
                 <div className="template-dialog-foot"><span>SUPPORTED</span><p>PNG · JPG · WEBP. Assets are stored locally in this browser and included in Source ZIP and .mcpack exports.</p></div>
+              </section>
+            </div>}
+            {showComponentLibrary && <div className="template-overlay component-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowComponentLibrary(false); }}>
+              <section className="template-dialog component-dialog" role="dialog" aria-modal="true" aria-labelledby="component-dialog-title">
+                <div className="template-dialog-head"><div><span className="template-kicker">BEDROCK COMPONENT LIBRARY</span><h2 id="component-dialog-title">Add a UI component</h2><p>Insert a reusable layout block into the selected panel. You can edit every property afterward.</p></div><button className="template-close" onClick={() => setShowComponentLibrary(false)} aria-label="Close component library">×</button></div>
+                <div className="component-library-toolbar"><span>READY-TO-EDIT BLOCKS</span><div>{["ALL","DISPLAY","INTERACTION","TYPOGRAPHY","LAYOUT","FEEDBACK"].map((filter) => <button key={filter} className={componentFilter === filter ? "active" : ""} onClick={() => setComponentFilter(filter)}>{filter}</button>)}</div></div>
+                <div className="component-library-grid">{bedrockComponents.filter((component) => componentFilter === "ALL" || component.category === componentFilter).map((component) => <article className="component-library-card" key={component.id}><div className={"component-art component-art-" + component.id}><span /><i /><b /></div><div className="component-library-copy"><small>{component.category}</small><strong>{component.name}</strong><p>{component.description}</p><button onClick={() => insertLibraryComponent(component)}>＋ Insert component</button></div></article>)}</div>
+                <div className="template-dialog-foot"><span>INSERT MODE</span><p>Components are starter JSON patterns, not guaranteed official Bedrock controls. Existing files remain intact.</p></div>
               </section>
             </div>}
             {showTemplates && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowTemplates(false); }}>
