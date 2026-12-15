@@ -45,11 +45,6 @@ const starterFiles: ProjectFile[] = [
 }` },
 ];
 
-const starterMarkup = [
-  { tag: "Root Panel", type: "panel", detail: "Full-screen container" },
-  { tag: "Welcome Label", type: "label", detail: "Hello, Bedrock!" },
-];
-
 function Icon({ children }: { children: string }) {
   return <span className="ui-icon" aria-hidden="true">{children}</span>;
 }
