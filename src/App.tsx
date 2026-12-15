@@ -356,10 +356,10 @@ function App() {
       const archive = await JSZip.loadAsync(archiveFile);
       const imported: ProjectFile[] = [];
       let skipped = 0;
-      const supported = /\\.(json|txt|js|ts|css|lang|md)$/i;
+      const supported = /\.(json|txt|js|ts|css|lang|md)$/i;
       for (const [archivePath, entry] of Object.entries(archive.files)) {
         if (entry.dir) continue;
-        const path = archivePath.replaceAll("\\\\", "/").replace(/^\/+/, "");
+        const path = archivePath.replaceAll("\\", "/").replace(/^\/+/, "");
         const segments = path.split("/");
         if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) {
           skipped++;
