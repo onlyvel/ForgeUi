@@ -63,6 +63,7 @@ function App() {
   const [showInspector, setShowInspector] = useState(true);
   const [notice, setNotice] = useState("All changes are local to this browser session.");
   const [zoom, setZoom] = useState(100);
+  const [snapToGrid, setSnapToGrid] = useState(false);
   const [treeFilter, setTreeFilter] = useState("");
   const [saveState, setSaveState] = useState("LOCAL SESSION");
 
@@ -227,7 +228,11 @@ function App() {
       const currentX = Number.parseFloat(String(offset[0] ?? 0)) || 0;
       const currentY = Number.parseFloat(String(offset[1] ?? 0)) || 0;
       const scale = 100 / zoom;
-      record.offset = [Math.round((currentX + deltaX * scale) * 100) / 100, Math.round((currentY + deltaY * scale) * 100) / 100];
+      const nextX = currentX + deltaX * scale;
+      const nextY = currentY + deltaY * scale;
+      record.offset = snapToGrid
+        ? [Math.round(nextX / 8) * 8, Math.round(nextY / 8) * 8]
+        : [Math.round(nextX * 100) / 100, Math.round(nextY * 100) / 100];
       updateCurrentFile(JSON.stringify(parsed, null, 2));
     } catch {
       setNotice("Fix the JSON syntax before moving elements.");
@@ -554,7 +559,7 @@ function App() {
               </section>
 
               {showPreview && <section className={"preview-panel mobile-panel" + (mobilePanel === "preview" ? " mobile-active" : "")}>
-                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><span className="viewport-chip">CANVAS</span><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button></div></div>
+                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><span className="viewport-chip">CANVAS</span><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button><button className={snapToGrid ? "snap-toggle active" : "snap-toggle"} onClick={() => setSnapToGrid((value) => !value)} title="Snap movement to an 8px grid">Snap 8</button></div></div>
                 <div className="preview-subtitle"><span className="engine-dot" /> LIVE JSON LAYOUT <span className="sim-tag">ELEMENT PREVIEW</span></div>
                 <div className="device-stage plain-preview-stage">
                   <div className="plain-preview-canvas" style={{ transform: "scale(" + zoom / 100 + ")" }}>
