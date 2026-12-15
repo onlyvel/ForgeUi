@@ -1339,3 +1339,25 @@ body{
 .explorer-heading-actions button[title^="Rename"],
 .explorer-heading-actions button[title^="Delete"]{color:#d4b3a3}
 .explorer-heading-actions button[title^="Delete"]:hover{color:#ff9a8c;border-color:#9b5148}
+
+
+/* Project settings */
+.project-settings-dialog{width:min(620px,calc(100vw - 28px))}
+.project-settings-form{display:grid;gap:15px;padding:22px 24px}
+.project-settings-form label{display:grid;gap:7px;color:#bfc2c6;font:600 10px var(--font-code);letter-spacing:.35px}
+.project-settings-form input,.project-settings-form textarea{
+  width:100%;min-width:0;border:1px solid #34383e;border-radius:8px;background:#17191d;
+  color:#f1f1f1;padding:11px 12px;font:500 12px var(--font-ui);outline:none;resize:vertical;
+}
+.project-settings-form input:focus,.project-settings-form textarea:focus{border-color:#b65e3d;box-shadow:0 0 0 2px #f164361a}
+.project-settings-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.project-settings-note{display:grid;gap:5px;padding:12px 13px;border:1px solid #34383e;border-radius:8px;background:#202328}
+.project-settings-note strong{color:#e6a080;font:700 9px var(--font-code);letter-spacing:.6px;text-transform:uppercase}
+.project-settings-note span{color:#969ba2;font:400 11px/1.5 var(--font-ui)}
+.project-settings-actions{justify-content:space-between;align-items:center}
+.project-settings-actions .export-button{padding:9px 15px}
+@media(max-width:650px){
+  .project-settings-form{padding:16px;gap:12px}
+  .project-settings-row{grid-template-columns:1fr}
+  .project-settings-dialog{max-height:88vh;overflow:auto}
+}
