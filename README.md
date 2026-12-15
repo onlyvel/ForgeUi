@@ -42,6 +42,11 @@ The goal is simple: **make UI creation easier to approach without putting a ceil
 
 ForgeUi is designed around one connected workspace. Each tool works with the same project rather than creating disconnected copies.
 
+<div align="center">
+  <img src="assets/forgeui-workspace.svg" alt="ForgeUi workspace concept showing the project explorer, visual editor, properties inspector, and validation panel" width="100%" />
+  <sub><strong>Workspace concept:</strong> an illustrative placeholder, not a screenshot of a working application.</sub>
+</div>
+
 ```mermaid
 flowchart LR
     A["📁 Project"] --> B["🎨 Visual Editor"]
@@ -69,30 +74,6 @@ flowchart LR
 | **Diagnostics** | Review validation results and compatibility warnings. |
 | **AI Assistant** | Ask for project-aware help and controlled edits. |
 
-<details>
-<summary><strong>Workspace concept · expand to view</strong></summary>
-
-```text
-┌──────────────────────────────────────────────────────────────────────┐
-│  FORGEUI     File  Edit  View  Project  Tools              BUILD  ⇧  │
-├───────────────┬───────────────────────────────────┬──────────────────┤
-│  EXPLORER     │  DESIGN  |  CODE  |  PREVIEW      │  INSPECTOR       │
-│               │                                   │                  │
-│  ▾ My Project │          CANVAS AREA              │  Selected: Panel │
-│    ▾ ui       │                                   │                  │
-│      hud.json │       ┌───────────────────┐       │  Layout          │
-│      menu.json│       │                   │       │  ├─ Position     │
-│    ▾ assets   │       │   UI PREVIEW      │       │  ├─ Size         │
-│               │       │                   │       │  └─ Alignment    │
-│               │       └───────────────────┘       │                  │
-│               │                                   │  Appearance      │
-├───────────────┴───────────────────────────────────┴──────────────────┤
-│  DIAGNOSTICS   0 errors · 0 warnings (concept only)      AI ASSISTANT │
-└──────────────────────────────────────────────────────────────────────┘
-```
-
-<sub>Illustrative layout, not an application screenshot. The diagnostic values above are placeholders.</sub>
-</details>
 
 ## ✦ Feature Set
 
