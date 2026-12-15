@@ -1,6 +1,6 @@
 import type { ReactNode, PointerEvent as ReactPointerEvent } from "react";
 
-function getAnchoredElementStyle(node: Record<string, unknown> | null): Record<string, string> {
+export function getAnchoredElementStyle(node: Record<string, unknown> | null): Record<string, string> {
   if (!node) return {};
 
   const anchorPoints: Record<string, { x: number; y: number }> = {
@@ -65,7 +65,7 @@ function getAnchoredElementStyle(node: Record<string, unknown> | null): Record<s
   return style;
 }
 
-function toCssLength(value: unknown): string {
+export function toCssLength(value: unknown): string {
   if (typeof value === "number" && Number.isFinite(value)) return value + "px";
   if (typeof value === "string" && value.trim()) {
     const trimmed = value.trim();
@@ -74,7 +74,7 @@ function toCssLength(value: unknown): string {
   return "0px";
 }
 
-function renderPreviewNode(
+export function renderPreviewNode(
   node: Record<string, unknown>,
   path: string,
   selectedPath: string,
@@ -194,7 +194,7 @@ function renderPreviewNode(
   return null;
 }
 
-function getFirstNestedLabel(node: Record<string, unknown>): Record<string, unknown> | null {
+export function getFirstNestedLabel(node: Record<string, unknown>): Record<string, unknown> | null {
   const controls = node.controls;
   const visit = (value: unknown): Record<string, unknown> | null => {
     if (Array.isArray(value)) {
@@ -210,7 +210,7 @@ function getFirstNestedLabel(node: Record<string, unknown>): Record<string, unkn
   return visit(controls);
 }
 
-function getNestedLabelText(node: Record<string, unknown>): string {
+export function getNestedLabelText(node: Record<string, unknown>): string {
   if (typeof node.text === "string") return node.text;
   for (const child of Object.values(node)) {
     if (child && typeof child === "object" && !Array.isArray(child)) {
