@@ -1,25 +1,27 @@
 <div align="center">
 
-  <img src="assets/forgeui-banner.svg" alt="ForgeUi — Minecraft Bedrock UI Development Platform" width="100%" />
+  <img src="assets/forgeui-banner.svg" alt="ForgeUi" width="100%" />
 
-  <h1>ForgeUi</h1>
-  <p><strong>The creative workspace for Minecraft Bedrock UI.</strong></p>
-  <p>Design visually. Edit the source. Preview your work. Build resource packs.</p>
+  <br />
 
-  <p>
-    <a href="#-what-is-forgeui">About</a> ·
-    <a href="#-capabilities">Capabilities</a> ·
-    <a href="#-workspace">Workspace</a> ·
-    <a href="#-roadmap">Roadmap</a> ·
-    <a href="#-project-status">Status</a>
-  </p>
+  <h1>FORGEUI</h1>
+  <h3>THE BEDROCK UI WORKSHOP</h3>
+  <p><strong>Design interfaces. Shape the code. Ship resource packs.</strong></p>
+  <p>A visual + code-first workspace for building custom Minecraft Bedrock UI.</p>
 
   <p>
-    <img src="https://img.shields.io/badge/STATUS-EARLY%20DEVELOPMENT-C47A45?style=for-the-badge" alt="Early development" />
-    <img src="https://img.shields.io/badge/PLATFORM-WEB%20%2B%20DESKTOP-34495E?style=for-the-badge" alt="Web and desktop" />
-    <img src="https://img.shields.io/badge/TARGET-MINECRAFT%20BEDROCK-527A62?style=for-the-badge" alt="Minecraft Bedrock" />
+    <a href="#-the-workshop">Explore the workshop</a> ·
+    <a href="#-feature-set">Feature set</a> ·
+    <a href="#-development-roadmap">Roadmap</a> ·
+    <a href="https://github.com/onlyvel/ForgeUi/issues">Suggest an idea</a>
   </p>
-  <p><em>One workspace. Multiple ways to create. Built around the Bedrock UI ecosystem.</em></p>
+
+  <br />
+
+  <img src="https://img.shields.io/badge/PROJECT-EARLY%20DEVELOPMENT-C47A45?style=flat-square" alt="Early development" />
+  <img src="https://img.shields.io/badge/PLATFORM-WEB%20FIRST%20%7C%20DESKTOP%20LATER-405A73?style=flat-square" alt="Web first, desktop later" />
+  <img src="https://img.shields.io/badge/BUILT%20FOR-MINECRAFT%20BEDROCK-527A62?style=flat-square" alt="Minecraft Bedrock" />
+  <img src="https://img.shields.io/badge/LICENSE-NOT%20SELECTED-777777?style=flat-square" alt="License not selected" />
 
 </div>
 
@@ -27,176 +29,201 @@
 
 ## 🔨 What is ForgeUi?
 
-**ForgeUi** is a planned, AI-powered development environment for creating custom user interfaces for **Minecraft Bedrock Edition**.
+ForgeUi is a planned development environment dedicated to **Minecraft Bedrock UI creation**.
 
-It brings visual design tools, source-code editing, reusable components, project-aware AI assistance, preview tools, and resource-pack export into one workspace.
+It brings the visual workflow and the code workflow into one place. Start with a template, build on a visual canvas, edit the underlying files directly, reuse components, and prepare the result for a resource pack.
 
-Start from a template, arrange components visually, edit the underlying code, or ask an AI assistant to help. ForgeUi aims to keep the entire workflow connected to the same project.
+The goal is simple: **make UI creation easier to approach without putting a ceiling on what creators can build.**
 
-> **Our direction:** make Minecraft Bedrock UI creation more accessible without limiting the control available to experienced creators.
+> [!NOTE]
+> ForgeUi is in its repository-foundation stage. The features described below are the product direction, not implemented features.
 
-## ✦ Capabilities
+## 🧭 The Workshop
 
-The following describes the intended product scope. These are planned capabilities, not a claim that they are already implemented.
+ForgeUi is designed around one connected workspace. Each tool works with the same project rather than creating disconnected copies.
+
+```mermaid
+flowchart LR
+    A["📁 Project"] --> B["🎨 Visual Editor"]
+    A --> C["⌨️ Code Editor"]
+    B <--> D["⚙️ Shared Project Core"]
+    C <--> D
+    D --> E["👁️ Preview"]
+    D --> F["✓ Validation"]
+    D --> G["✦ AI Assistant"]
+    E --> H["📦 Export"]
+    F --> H
+    G <--> D
+    H --> I[".mcpack / Raw Files"]
+```
+
+### A workspace built for making things
+
+| Workspace area | What it does |
+|---|---|
+| **Project Explorer** | Organize screens, UI files, assets, and reusable parts. |
+| **Design Canvas** | Arrange interface elements visually. |
+| **Properties Inspector** | Adjust layout, appearance, and behavior. |
+| **Code Editor** | Edit source files with syntax-aware tooling. |
+| **Preview Panel** | Inspect the current interface in a browser simulation. |
+| **Diagnostics** | Review validation results and compatibility warnings. |
+| **AI Assistant** | Ask for project-aware help and controlled edits. |
+
+<details>
+<summary><strong>Workspace concept · expand to view</strong></summary>
+
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│  FORGEUI     File  Edit  View  Project  Tools              BUILD  ⇧  │
+├───────────────┬───────────────────────────────────┬──────────────────┤
+│  EXPLORER     │  DESIGN  |  CODE  |  PREVIEW      │  INSPECTOR       │
+│               │                                   │                  │
+│  ▾ My Project │          CANVAS AREA              │  Selected: Panel │
+│    ▾ ui       │                                   │                  │
+│      hud.json │       ┌───────────────────┐       │  Layout          │
+│      menu.json│       │                   │       │  ├─ Position     │
+│    ▾ assets   │       │   UI PREVIEW      │       │  ├─ Size         │
+│               │       │                   │       │  └─ Alignment    │
+│               │       └───────────────────┘       │                  │
+│               │                                   │  Appearance      │
+├───────────────┴───────────────────────────────────┴──────────────────┤
+│  DIAGNOSTICS   0 errors · 0 warnings (concept only)      AI ASSISTANT │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+<sub>Illustrative layout, not an application screenshot. The diagnostic values above are placeholders.</sub>
+</details>
+
+## ✦ Feature Set
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>◈ Hybrid Editor</h3>
-      <p>Move between visual design and direct source editing.</p>
-      <ul>
-        <li>Visual canvas and drag-and-drop</li>
-        <li>Code editor with syntax support</li>
-        <li>Layers and properties inspector</li>
-        <li>Shared project state</li>
-        <li>Undo, redo, and recovery</li>
-      </ul>
+
+### 🎨 Hybrid Editor
+- Visual canvas and drag-and-drop
+- Direct source editing
+- Layers and properties inspector
+- Undo, redo, and recovery
+- Shared project state
+
     </td>
     <td width="50%" valign="top">
-      <h3>◉ Live Preview</h3>
-      <p>Inspect interface changes while you work.</p>
-      <ul>
-        <li>Live browser preview</li>
-        <li>Resolution and layout simulation</li>
-        <li>Interactive control simulation</li>
-        <li>Validation and diagnostics</li>
-        <li>Bedrock compatibility checks</li>
-      </ul>
+
+### 👁️ Preview & Validation
+- Live browser preview
+- Resolution and layout simulation
+- Interactive control simulation
+- Schema and reference checks
+- Compatibility diagnostics
+
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>▦ Creative Library</h3>
-      <p>Start quickly, reuse work, and build your own toolkit.</p>
-      <ul>
-        <li>Ready-to-use templates</li>
-        <li>Reusable UI components</li>
-        <li>Function and preset library</li>
-        <li>Custom component creation</li>
-        <li>Project asset management</li>
-      </ul>
+
+### 🧩 Creative Library
+- Ready-to-use templates
+- Reusable UI components
+- Function and preset library
+- Custom component creation
+- Project asset management
+
     </td>
     <td width="50%" valign="top">
-      <h3>✧ AI Assistant</h3>
-      <p>Bring AI into the actual development workflow.</p>
-      <ul>
-        <li>Multiple AI provider support</li>
-        <li>Custom API key and Base URL</li>
-        <li>Model selection and connection testing</li>
-        <li>Project-aware generation and editing</li>
-        <li>MCP tools with permission controls</li>
-      </ul>
+
+### ✦ AI Development Assistant
+- Multiple AI providers
+- Custom API key, Base URL, and model
+- Provider profiles and connection tests
+- Project-aware generation and editing
+- MCP tool integration with permissions
+
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>⇧ Import & Export</h3>
-      <p>Work with project files and prepare usable outputs.</p>
-      <ul>
-        <li>Import existing UI projects</li>
-        <li>Export raw source files</li>
-        <li>Resource-pack structure generation</li>
-        <li>.mcpack packaging</li>
-        <li>Pre-export validation</li>
-      </ul>
+
+### 📦 Import & Export
+- Import existing UI projects
+- Export raw source files
+- Resource-pack structure generation
+- `.mcpack` packaging
+- Pre-export validation
+
     </td>
     <td width="50%" valign="top">
-      <h3>⌘ Web & Desktop</h3>
-      <p>A consistent workflow across supported platforms.</p>
-      <ul>
-        <li>Web-first development</li>
-        <li>Desktop app planned</li>
-        <li>Shared core engine</li>
-        <li>Consistent project format</li>
-        <li>Future extension ecosystem</li>
-      </ul>
+
+### 🖥️ Web & Desktop
+- Web-first development
+- Desktop application planned
+- Shared core engine
+- Consistent project format
+- Future extension ecosystem
+
     </td>
   </tr>
 </table>
 
-## ⌘ Workspace
+## ✧ AI Without Provider Lock-in
 
-ForgeUi is planned around a connected workspace rather than a collection of isolated tools.
+ForgeUi is planned with a provider-adapter approach. Users can bring compatible AI services and configure them inside the application.
 
-~~~text
-┌──────────────────────────────────────────────────────────────┐
-│ ForgeUi     Project     Edit     View     Tools      Export  │
-├──────────────┬──────────────────────────────┬────────────────┤
-│              │                              │                │
-│  PROJECT     │       DESIGN CANVAS          │  INSPECTOR     │
-│              │                              │                │
-│  ▾ ui        │       Live UI preview        │  Properties    │
-│    ▸ screens │                              │  Layout        │
-│    ▸ assets  │       [ UI components ]      │  Appearance    │
-│              │                              │  Behaviour     │
-├──────────────┴──────────────────────────────┴────────────────┤
-│  VISUAL  |  CODE  |  PREVIEW  |  DIAGNOSTICS  |  AI ASSISTANT │
-└──────────────────────────────────────────────────────────────┘
-~~~
-
-<sub>Conceptual layout only. This is not an application screenshot.</sub>
-
-### Two editing workflows, one project
-
-- **Visual Mode** — build and arrange interfaces with visual tools.
-- **Code Mode** — work directly with the underlying files.
-- **Hybrid Mode** — use both workflows without maintaining separate versions of the project.
-
-## ✧ AI & Provider Flexibility
-
-ForgeUi is planned to support user-configured AI services instead of locking everyone to a single provider.
-
-| Provider / API type | Planned support |
+| Provider type | Planned configuration |
 |---|---|
-| OpenAI | Provider integration |
-| Anthropic | Provider integration |
-| Google Gemini | Provider integration |
+| OpenAI | Provider connection |
+| Anthropic | Provider connection |
+| Google Gemini | Provider connection |
 | OpenAI-compatible APIs | Custom Base URL and model |
-| Other compatible endpoints | Subject to API compatibility |
+| Other compatible endpoints | Depends on API compatibility |
 
-Users should be able to configure credentials, endpoint URLs, and models in the application. MCP will provide a separate tool-integration layer so AI assistants can interact with project files and ForgeUi capabilities through controlled operations.
+**MCP integration** is intended to let AI assistants interact with project files and ForgeUi tools through controlled operations.
 
-**Security direction:** credentials must be handled through secure storage and protected server-side flows where applicable. API keys must never be written into exported resource packs or exposed in client logs.
+> **Security rule:** API credentials must not be included in exported resource packs, committed to the repository, or exposed in client logs.
 
-## ◉ Preview Accuracy & Compatibility
+## 🧪 Preview Is Not the Game Engine
 
-A browser preview is useful, but it is not the Minecraft Bedrock engine. ForgeUi will distinguish between:
+A browser preview can help creators work faster, but it cannot automatically reproduce every behavior of Minecraft Bedrock.
 
-1. **Simulation** — visualizing layouts and interactions in the browser.
-2. **Validation** — checking schemas, references, and known format constraints.
-3. **In-game verification** — testing the resulting resource pack in Minecraft Bedrock.
+ForgeUi will keep three things distinct:
 
-The goal is a dependable preview and diagnostic workflow, with clear reporting whenever a behavior cannot be reproduced outside the game. Compatibility claims will be based on testing, not assumptions.
+| Layer | Purpose |
+|---|---|
+| **Simulation** | Visualize layouts and supported interactions in the browser. |
+| **Validation** | Check schemas, references, and known format constraints. |
+| **In-game testing** | Verify the resource pack in Minecraft Bedrock itself. |
 
-## 🧱 Product Principles
+Compatibility claims should come from testing, not guesswork.
 
-- **Bedrock-aware:** build around real formats, controls, and engine constraints.
-- **One source of truth:** editor, preview, AI, and export share a common project model.
-- **Honest diagnostics:** explain what passed, what failed, and what remains unverified.
-- **Reliable output:** validate project structure before packaging.
-- **Safe automation:** AI actions use explicit permissions and reviewable changes.
-- **Maintainable by design:** modular architecture, documented interfaces, and automated tests.
+## 🧱 Design Principles
 
-## 🗺️ Roadmap
+- **Bedrock-aware** · Respect real UI formats and engine constraints.
+- **One source of truth** · Editor, preview, AI, and export share one project model.
+- **Creator freedom** · Guided workflows for beginners, direct control for advanced users.
+- **Honest diagnostics** · Clearly report errors, warnings, and unverified behavior.
+- **Safe automation** · AI changes are permission-aware and reviewable.
+- **Maintainable core** · Modular architecture, documented interfaces, and automated tests.
 
-Development is planned in milestones. Scope and ordering may evolve as technical research and implementation progress.
+## 🗺️ Development Roadmap
+
+The roadmap is a direction, not a promise of release dates. Milestones will move to complete only when their work is implemented and verified.
 
 | Milestone | Focus | Status |
-|---|---|---|
-| M1 | Core foundation and project architecture | Planned |
-| M2 | Hybrid visual and code editor | Planned |
-| M3 | Preview, validation, and compatibility | Planned |
-| M4 | Templates, components, functions, and assets | Planned |
-| M5 | AI providers, assistant, and MCP | Planned |
-| M6 | Import, build, raw export, and .mcpack | Planned |
-| M7 | Desktop app and extension ecosystem | Planned |
-| M8 | Quality, security, documentation, and release | Planned |
+|:--|:--|:--:|
+| **M1** | Core foundation and project architecture | ◻ Planned |
+| **M2** | Hybrid visual and code editor | ◻ Planned |
+| **M3** | Preview, validation, and compatibility | ◻ Planned |
+| **M4** | Templates, components, functions, and assets | ◻ Planned |
+| **M5** | AI providers, assistant, and MCP | ◻ Planned |
+| **M6** | Import, build, raw export, and .mcpack | ◻ Planned |
+| **M7** | Desktop app and extension ecosystem | ◻ Planned |
+| **M8** | Quality, security, documentation, and release | ◻ Planned |
 
-## 🧰 Proposed Technology Direction
+## 🧰 Proposed Technology
 
-Technology choices are provisional until validated during implementation.
+These are candidate technologies and may change after implementation research.
 
-| Layer | Candidate |
+| Area | Candidate |
 |---|---|
 | Frontend | React + TypeScript |
 | Build tooling | Vite |
@@ -207,45 +234,55 @@ Technology choices are provisional until validated during implementation.
 | State management | Zustand |
 | Backend | Node.js + Fastify |
 | Database | PostgreSQL / Supabase |
-| Schema validation | Zod |
+| Validation | Zod |
 | AI integration | Provider adapter architecture |
 | Tool integration | Model Context Protocol |
 | Testing | Vitest + Playwright |
 | Desktop | Tauri |
 | Hosting direction | Cloudflare |
 
-## ◷ Project Status
+## 🚧 Current Project Status
 
-**ForgeUi is currently in the planning and repository-foundation stage.**
+<div align="center">
 
-At this stage, the repository contains project documentation and branding assets. The application shell, editor, preview engine, AI integrations, and export pipeline are not yet implemented.
+| Area | Status |
+|:--|:--:|
+| Repository & branding | 🟡 Foundation |
+| Product direction | 🟡 Defined |
+| Application scaffold | ⚪ Not started |
+| Visual editor | ⚪ Not started |
+| Preview & validation | ⚪ Not started |
+| AI & MCP | ⚪ Not started |
+| Import & export | ⚪ Not started |
 
-No public release date is available. Roadmap entries should be treated as plans until working implementations and tests are published.
+</div>
+
+**Current stage:** repository foundation and product planning. The application shell, editor, preview engine, AI integrations, and export pipeline have not been implemented yet. There is no public release date.
 
 ## 🤝 Contributing
 
-Contribution guidelines and the development setup will be added when the initial application scaffold is ready.
+The development setup and contribution guide will be published when the application scaffold is ready.
 
-For now, you can help by:
-- Opening a focused feature request.
-- Reporting documentation issues.
-- Sharing Bedrock UI format references and reproducible findings.
-- Discussing design and architecture proposals.
+Until then, useful contributions include:
+- Focused feature requests and design feedback.
+- Minecraft Bedrock UI format references.
+- Reproducible compatibility findings.
+- Documentation corrections and architecture discussion.
 
-Please do not submit credentials, API keys, private project files, or other sensitive information.
+Please never submit API keys, passwords, or private project data.
 
-## 🐛 Issues & Discussions
+## 🐛 Issues & Feedback
 
-Have an idea or found a problem?
+Found a problem or have an idea?
 
-- [Report a bug](https://github.com/onlyvel/ForgeUi/issues/new)
-- [Request a feature](https://github.com/onlyvel/ForgeUi/issues/new)
+- [Open an issue](https://github.com/onlyvel/ForgeUi/issues/new)
+- [Browse existing issues](https://github.com/onlyvel/ForgeUi/issues)
 
-Include context, expected behavior, actual behavior, and reproduction details whenever possible.
+When reporting a bug, include the expected behavior, actual behavior, and reproduction steps.
 
 ## 📄 License
 
-**License: not selected yet.** Until a license file is added, the project remains subject to the default copyright terms. Do not assume the repository is open source under a permissive license.
+**No license has been selected yet.** Until a license file is added, the repository remains under default copyright terms. Do not assume that it is available for unrestricted reuse.
 
 ## ⚖️ Disclaimer
 
@@ -254,11 +291,16 @@ ForgeUi is an independent project and is not affiliated with, endorsed by, or sp
 ---
 
 <div align="center">
-  <img src="assets/forgeui-banner.svg" alt="ForgeUi anvil mark" width="180" />
-  <h3>ForgeUi</h3>
-  <p><strong>Design. Build. Preview. Export.</strong></p>
-  <sub>Forging better UI workflows for Minecraft Bedrock.</sub>
-  <br /><br />
-  <a href="https://github.com/onlyvel/ForgeUi">Repository</a> ·
-  <a href="https://github.com/onlyvel/ForgeUi/issues">Issues</a>
+
+  <img src="assets/forgeui-banner.svg" alt="ForgeUi anvil mark" width="190" />
+
+  <h2>FORGEUI</h2>
+  <p><strong>DESIGN · BUILD · PREVIEW · EXPORT</strong></p>
+  <p>Forging better UI workflows for Minecraft Bedrock.</p>
+
+  <a href="https://github.com/onlyvel/ForgeUi">REPOSITORY</a> ·
+  <a href="https://github.com/onlyvel/ForgeUi/issues">ISSUES</a>
+
+  <sub>Made for creators who want more control over Bedrock UI.</sub>
+
 </div>
