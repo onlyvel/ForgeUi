@@ -380,6 +380,7 @@ function App() {
         if (mode === "delete") {
           delete record[targetKey];
           setSelectedElementPath("root_panel");
+          setSelectedElementPaths(["root_panel"]);
           setNotice("Element deleted.");
         } else {
           const clone = JSON.parse(JSON.stringify(record[targetKey]));
