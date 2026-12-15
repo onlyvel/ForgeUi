@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import JSZip from "jszip";
 
 type ProjectFile = { name: string; path: string; kind: string; content: string };
@@ -66,6 +66,7 @@ function App() {
   const [snapToGrid, setSnapToGrid] = useState(false);
   const [treeFilter, setTreeFilter] = useState("");
   const [saveState, setSaveState] = useState("LOCAL SESSION");
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     try {
@@ -347,6 +348,58 @@ function App() {
     } catch { setNotice("Fix the JSON syntax before changing elements."); }
   }
 
+  async function importProjectArchive(event: ChangeEvent<HTMLInputElement>) {
+    const archiveFile = event.target.files?.[0];
+    event.target.value = "";
+    if (!archiveFile) return;
+    try {
+      const archive = await JSZip.loadAsync(archiveFile);
+      const imported: ProjectFile[] = [];
+      let skipped = 0;
+      const supported = /\\.(json|txt|js|ts|css|lang|md)$/i;
+      for (const [archivePath, entry] of Object.entries(archive.files)) {
+        if (entry.dir) continue;
+        const path = archivePath.replaceAll("\\\\", "/").replace(/^\/+/, "");
+        const segments = path.split("/");
+        if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) {
+          skipped++;
+          continue;
+        }
+        if (!supported.test(path)) {
+          skipped++;
+          continue;
+        }
+        const content = await entry.async("text");
+        const name = segments[segments.length - 1];
+        const extension = name.split(".").pop()?.toLowerCase() ?? "";
+        imported.push({
+          name,
+          path,
+          kind: extension === "json" ? "JSON" : extension.toUpperCase() || "File",
+          content
+        });
+      }
+      if (!imported.length) {
+        setNotice("No supported text files were found in that ZIP archive.");
+        return;
+      }
+      setFiles((previous) => {
+        const byPath = new Map(previous.map((file) => [file.path, file]));
+        imported.forEach((file) => byPath.set(file.path, file));
+        return [...byPath.values()];
+      });
+      const firstUi = imported.find((file) => file.path.endsWith(".json") && file.content.includes("root_panel"));
+      const firstJson = imported.find((file) => file.path.endsWith(".json"));
+      const first = firstUi ?? firstJson ?? imported[0];
+      setActiveFile(first.path);
+      setSelectedElementPath("root_panel");
+      setSelectedElementPaths(["root_panel"]);
+      setNotice("Imported " + imported.length + " text file(s)" + (skipped ? "; skipped " + skipped + " unsupported or unsafe file(s)." : "."));
+    } catch (error) {
+      setNotice(error instanceof Error ? "Could not import ZIP: " + error.message : "Could not read this ZIP archive.");
+    }
+  }
+
   function addFile() {
     const name = window.prompt("New file name", "new_screen.json");
     if (!name) return;
@@ -548,7 +601,7 @@ function App() {
             </nav>
             <div className={showPreview ? "editor-layout" : "editor-layout preview-hidden"}>
               <aside className={"file-panel mobile-panel" + (mobilePanel === "explorer" ? " mobile-active" : "")}>
-                <div className="panel-heading"><span>EXPLORER</span><button onClick={addFile} title="New file">＋</button></div>
+                <div className="panel-heading"><span>EXPLORER</span><div className="explorer-heading-actions"><button onClick={() => importInputRef.current?.click()} title="Import source ZIP">↑</button><button onClick={addFile} title="New file">＋</button></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div>
                 <div className="explorer-search"><span>⌕</span><input value={treeFilter} onChange={(event) => setTreeFilter(event.target.value)} placeholder="Filter files..." aria-label="Filter project files" /></div><div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
                   <div className="tree-folder"><Icon>⌄</Icon><span>ui</span></div>
                   {visibleFiles.filter((file) => file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => openProjectFile(file.path)}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon>{file.name}</button>)}
