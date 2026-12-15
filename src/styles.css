@@ -1152,3 +1152,7 @@ body{
   .asset-detail{min-height:220px;padding:12px}
   .asset-detail-preview{height:125px}
 }
+
+.asset-card{grid-template-columns:minmax(0,1fr)}
+.asset-card-select{grid-column:1/-1}
+.asset-card .asset-assign{grid-column:1/-1;justify-self:stretch}
