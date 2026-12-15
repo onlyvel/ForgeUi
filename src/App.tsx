@@ -781,7 +781,7 @@ function App() {
               </section>
 
               {showPreview && <section className={"preview-panel mobile-panel" + (mobilePanel === "preview" ? " mobile-active" : "")}>
-                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><button className={previewFocus ? "preview-expand-button active" : "preview-expand-button"} onClick={() => setPreviewFocus((value) => !value)} title={previewFocus ? "Exit expanded preview" : "Expand preview"}>{previewFocus ? "↙ Exit focus" : "⛶ Expand"}</button><span className="viewport-chip">LANDSCAPE</span><select className="viewport-select" aria-label="Preview aspect ratio" value={viewportPreset} onChange={(event) => setViewportPreset(event.target.value)}><option value="16:9">16:9 · 1920×1080</option><option value="16:10">16:10 · 1920×1200</option><option value="4:3">4:3 · 1600×1200</option><option value="21:9">21:9 · 2560×1080</option></select><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button><button className={snapToGrid ? "snap-toggle active" : "snap-toggle"} onClick={() => setSnapToGrid((value) => !value)} title="Snap movement to an 8px grid">Snap 8</button></div></div>
+                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><button className={previewFocus ? "preview-expand-button active" : "preview-expand-button"} onClick={() => setPreviewFocus((value) => !value)} title={previewFocus ? "Exit expanded preview" : "Expand preview"}>{previewFocus ? "↙ Exit focus" : "⛶ Expand"}</button><span className="viewport-chip">LANDSCAPE</span><select className="viewport-select" aria-label="Preview aspect ratio" value={viewportPreset} onChange={(event) => setViewportPreset(event.target.value)}><option value="16:9">16:9 · 1920×1080</option><option value="16:10">16:10 · 1920×1200</option><option value="4:3">4:3 · 1600×1200</option><option value="21:9">21:9 · 2560×1080</option></select><button onClick={() => setZoom((value) => Math.max(25, value - 5))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(250, value + 5))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button><button className={snapToGrid ? "snap-toggle active" : "snap-toggle"} onClick={() => setSnapToGrid((value) => !value)} title="Snap movement to an 8px grid">Snap 8</button></div></div>
                 <div className="preview-subtitle"><span className="engine-dot" /> LIVE JSON LAYOUT <span className="sim-tag">ELEMENT PREVIEW</span></div>
                 <div className="device-stage plain-preview-stage">
                   <div className="plain-preview-canvas" style={{ aspectRatio: viewportPreset.replace(":", " / "), transform: "scale(" + zoom / 100 + ")" }}>
@@ -979,6 +979,23 @@ function getAnchoredElementStyle(node: Record<string, unknown> | null): Record<s
   if (typeof node.alpha === "number") {
     style.opacity = String(Math.max(0, Math.min(1, node.alpha)));
   }
+  if (typeof node.font_size === "number" && Number.isFinite(node.font_size)) {
+    style.fontSize = node.font_size + "px";
+  } else if (typeof node.font_size === "string" && node.font_size.trim()) {
+    const fontSize = node.font_size.trim();
+    style.fontSize = /^\d+(\.\d+)?$/.test(fontSize) ? fontSize + "px" : fontSize;
+  }
+  if (typeof node.text_alignment === "string") {
+    const alignment = node.text_alignment.toLowerCase();
+    style.textAlign = alignment === "center" || alignment === "right" || alignment === "left" ? alignment : "left";
+  }
+  if (typeof node.font_type === "string") {
+    style.fontWeight = node.font_type.toLowerCase().includes("bold") ? "700" : "400";
+  }
+  if (typeof node.line_height === "number" && Number.isFinite(node.line_height)) {
+    style.lineHeight = String(node.line_height);
+  }
+  if (typeof node.background_color === "string") style.backgroundColor = node.background_color;
   return style;
 }
 
