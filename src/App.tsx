@@ -542,7 +542,7 @@ function App() {
                     {(() => {
                       const rootNode = getNodeAtPath(currentFile.content, "root_panel");
                       return rootNode
-                        ? renderPreviewNode(rootNode, "root_panel", selectedTreeElement?.path ?? "", selectedElementPaths, (path, additive) => {
+                        ? renderPreviewNode(rootNode, "root_panel", selectedTreeElement?.path ?? "", selectedElementPaths, multiSelectMode, (path, additive) => {
                             selectElement(path, additive || multiSelectMode);
                             const item = uiTreeElements.find((element) => element.path === path);
                             if (item) setNotice("Selected " + item.name + " in preview.");
@@ -675,6 +675,7 @@ function renderPreviewNode(
   path: string,
   selectedPath: string,
   selectedPaths: string[],
+  multiSelectMode: boolean,
   onSelect: (path: string, additive: boolean) => void,
   onDrag: (path: string, deltaX: number, deltaY: number) => void,
   onResize: (path: string, deltaX: number, deltaY: number) => void,
@@ -691,12 +692,12 @@ function renderPreviewNode(
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return;
     const record = entry as Record<string, unknown>;
     if (typeof record.type === "string") {
-      children.push(renderPreviewNode(record, entryPath, selectedPath, selectedPaths, onSelect, onDrag, onResize));
+      children.push(renderPreviewNode(record, entryPath, selectedPath, selectedPaths, multiSelectMode, onSelect, onDrag, onResize));
       return;
     }
     Object.entries(record).forEach(([key, value]) => {
       if (value && typeof value === "object" && !Array.isArray(value)) {
-        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, selectedPaths, onSelect, onDrag, onResize));
+        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, selectedPaths, multiSelectMode, onSelect, onDrag, onResize));
       }
     });
   };
