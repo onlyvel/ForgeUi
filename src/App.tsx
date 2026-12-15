@@ -249,7 +249,7 @@ function App() {
       let manifestFound = false;
 
       for (const file of files) {
-        const path = file.path.replace(/\\\\/g, "/").replace(/^\\/+/, "");
+        const path = file.path.replace(/\\/g, "/").replace(/^\/+/, "");
         const segments = path.split("/");
         if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) {
           throw new Error("Invalid file path: " + file.path);
