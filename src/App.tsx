@@ -185,6 +185,35 @@ function App() {
     }
   }
 
+  function resizeElementBy(path: string, deltaX: number, deltaY: number) {
+    if (!deltaX && !deltaY) return;
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      const node = getMutableNodeAtPath(parsed, path.split("."));
+      if (!node || typeof node !== "object" || Array.isArray(node)) return;
+      const record = node as Record<string, unknown>;
+      const size = Array.isArray(record.size) ? [...record.size] : null;
+      if (!size) return;
+      const readDimension = (value: unknown): number | null => {
+        if (typeof value === "number" && Number.isFinite(value)) return value;
+        if (typeof value === "string" && /^-?\\d+(\\.\\d+)?(px)?$/.test(value.trim())) return Number.parseFloat(value);
+        return null;
+      };
+      const width = readDimension(size[0]);
+      const height = readDimension(size[1]);
+      if (width === null || height === null) return;
+      const scale = 100 / zoom;
+      const nextWidth = Math.max(8, Math.round((width + deltaX * scale) * 100) / 100);
+      const nextHeight = Math.max(8, Math.round((height + deltaY * scale) * 100) / 100);
+      size[0] = typeof size[0] === "string" ? nextWidth + (size[0].trim().endsWith("px") ? "px" : "") : nextWidth;
+      size[1] = typeof size[1] === "string" ? nextHeight + (size[1].trim().endsWith("px") ? "px" : "") : nextHeight;
+      record.size = size;
+      updateCurrentFile(JSON.stringify(parsed, null, 2));
+    } catch {
+      setNotice("Fix the JSON syntax before resizing elements.");
+    }
+  }
+
   function updateSelectedProperty(property: string, value: unknown) {
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
@@ -477,7 +506,7 @@ function App() {
                             setSelectedElementPath(path);
                             const item = uiTreeElements.find((element) => element.path === path);
                             if (item) setNotice("Selected " + item.name + " in preview.");
-                          }, (path, deltaX, deltaY) => moveElementBy(path, deltaX, deltaY), true)
+                          }, (path, deltaX, deltaY) => moveElementBy(path, deltaX, deltaY), (path, deltaX, deltaY) => resizeElementBy(path, deltaX, deltaY), true)
                         : <div className="plain-preview-empty">No root_panel found in this UI file.</div>;
                     })()}
                   </div>
@@ -593,6 +622,7 @@ function renderPreviewNode(
   selectedPath: string,
   onSelect: (path: string) => void,
   onDrag: (path: string, deltaX: number, deltaY: number) => void,
+  onResize: (path: string, deltaX: number, deltaY: number) => void,
   isRoot = false
 ): ReactNode {
   const type = typeof node.type === "string" ? node.type.toLowerCase() : "unknown";
@@ -605,12 +635,12 @@ function renderPreviewNode(
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return;
     const record = entry as Record<string, unknown>;
     if (typeof record.type === "string") {
-      children.push(renderPreviewNode(record, entryPath, selectedPath, onSelect, onDrag));
+      children.push(renderPreviewNode(record, entryPath, selectedPath, onSelect, onDrag, onResize));
       return;
     }
     Object.entries(record).forEach(([key, value]) => {
       if (value && typeof value === "object" && !Array.isArray(value)) {
-        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, onSelect, onDrag));
+        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, onSelect, onDrag, onResize));
       }
     });
   };
@@ -642,10 +672,30 @@ function renderPreviewNode(
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     },
   };
+  const resizeHandle = selected && Array.isArray(node.size) ? (
+    <span
+      className="plain-resize-handle"
+      role="presentation"
+      title="Drag to resize"
+      onPointerDown={(event) => {
+        event.stopPropagation();
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        event.stopPropagation();
+        if (event.buttons === 1) onResize(path, event.movementX, event.movementY);
+      }}
+      onPointerUp={(event) => {
+        event.stopPropagation();
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+      }}
+    />
+  ) : null;
   if (type === "panel") {
     return (
       <div key={path} className={selected ? "plain-sim-panel sim-selected" : "plain-sim-panel"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(); }} title={name}>
         {children}
+        {resizeHandle}
       </div>
     );
   }
@@ -653,6 +703,7 @@ function renderPreviewNode(
     return (
       <button key={path} type="button" className={selected ? "plain-sim-label sim-selected" : "plain-sim-label"} style={{ ...style, color: typeof node.color === "string" ? node.color : "#FFFFFF", touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(); }}>
         {typeof node.text === "string" ? node.text : name}
+        {resizeHandle}
       </button>
     );
   }
@@ -660,6 +711,7 @@ function renderPreviewNode(
     return (
       <div key={path} role="button" tabIndex={0} className={selected ? "plain-sim-button sim-selected" : "plain-sim-button"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(); }}>
         {getNestedLabelText(node) || name}
+        {resizeHandle}
       </div>
     );
   }
@@ -667,6 +719,7 @@ function renderPreviewNode(
     return (
       <button key={path} type="button" className={selected ? "plain-sim-image sim-selected" : "plain-sim-image"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(); }}>
         <span>▧</span><small>{typeof node.texture === "string" ? node.texture.split("/").pop() : name}</small>
+        {resizeHandle}
       </button>
     );
   }
