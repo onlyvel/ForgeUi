@@ -375,6 +375,9 @@ function App() {
   const [projectName, setProjectName] = useState("My First UI");
   const [showProjectSettings, setShowProjectSettings] = useState(false);
   const [showExportCenter, setShowExportCenter] = useState(false);
+  const [showImportCenter, setShowImportCenter] = useState(false);
+  const [pendingArchive, setPendingArchive] = useState<File | null>(null);
+  const [importReport, setImportReport] = useState<{ name: string; files: number; textures: number; unsupported: number; conflicts: number; hasManifest: boolean; uiFiles: number } | null>(null);
   const [packDescription, setPackDescription] = useState("A Minecraft Bedrock UI project");
   const [packVersion, setPackVersion] = useState("1.0.0");
   const [minEngineVersion, setMinEngineVersion] = useState("1.21.0");
@@ -473,6 +476,8 @@ function App() {
     return () => window.clearTimeout(handle);
   }, [files, projectName]);
 
+  const filesRef = useRef(files);
+  filesRef.current = files;
   const currentFile = files.find((file) => file.path === activeFile) ?? files[0];
   const textureUsage = useMemo(() => analyzeTextureUsage(files, textureAssets), [files, textureAssets]);
   const filteredTextureEntries = Object.entries(textureAssets).filter(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase()) && (assetFilterMode === "all" || (assetFilterMode === "unused" ? (textureUsage.assetUsage[path] ?? 0) === 0 : (textureUsage.assetUsage[path] ?? 0) > 0)));
@@ -1034,6 +1039,43 @@ function App() {
     } catch { setNotice("Fix the JSON syntax before changing elements."); }
   }
 
+  async function inspectProjectArchive(event: ChangeEvent<HTMLInputElement>) {
+    const archiveFile = event.target.files?.[0];
+    event.target.value = "";
+    if (!archiveFile) return;
+    if (archiveFile.size > 15 * 1024 * 1024) {
+      setNotice("ZIP is too large. Import archives up to 15 MB.");
+      return;
+    }
+    try {
+      const archive = await JSZip.loadAsync(archiveFile);
+      const supported = /\\.(json|txt|js|ts|css|lang|md)$/i;
+      const supportedImage = /\\.(png|jpe?g|webp)$/i;
+      const paths: string[] = [];
+      let files = 0, textures = 0, unsupported = 0, hasManifest = false, uiFiles = 0;
+      for (const [archivePath, entry] of Object.entries(archive.files)) {
+        if (entry.dir) continue;
+        const path = archivePath.replaceAll("\\\\", "/").replace(/^\\/+/, "");
+        const segments = path.split("/");
+        if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) { unsupported++; continue; }
+        if (supportedImage.test(path)) { textures++; paths.push(path); continue; }
+        if (!supported.test(path)) { unsupported++; continue; }
+        files++; paths.push(path);
+        if (path === "manifest.json") hasManifest = true;
+        if (path.toLowerCase().endsWith(".json")) {
+          try { const data = JSON.parse(await entry.async("text")); if (data && typeof data === "object" && "root_panel" in data) uiFiles++; } catch { /* detailed validation happens after import */ }
+        }
+      }
+      const existing = new Set(filesRef.current.map((file) => file.path));
+      const conflicts = paths.filter((path) => existing.has(path)).length;
+      setPendingArchive(archiveFile);
+      setImportReport({ name: archiveFile.name, files, textures, unsupported, conflicts, hasManifest, uiFiles });
+      setShowImportCenter(true);
+    } catch (error) {
+      setNotice(error instanceof Error ? "Could not inspect ZIP: " + error.message : "Could not read this ZIP archive.");
+    }
+  }
+
   async function importProjectArchive(event: ChangeEvent<HTMLInputElement>) {
     const archiveFile = event.target.files?.[0];
     event.target.value = "";
@@ -1394,6 +1436,7 @@ function App() {
             <span className="save-state"><i /> {saveState}</span>
             <button className="topbar-button" onClick={openProjectSettings}>Project settings</button><button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
             <button className="topbar-button" onClick={() => { try { localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName })); setSaveState("SAVED LOCALLY"); setNotice("Workspace saved to this browser."); } catch { setSaveState("SAVE FAILED"); } }}>Save</button>
+            <button className="topbar-button" onClick={() => importInputRef.current?.click()}>Import ZIP</button>
             <button className="topbar-button" onClick={downloadProject}>Source ZIP</button><button className="export-button" onClick={() => setShowExportCenter(true)}><Icon>↓</Icon> Export Center</button>
           </div>
         </header>
@@ -1420,7 +1463,7 @@ function App() {
             </nav>
             <div className={(showPreview ? "editor-layout" : "editor-layout preview-hidden") + (previewFocus ? " preview-focus" : "")}>
               <aside className={"file-panel mobile-panel" + (mobilePanel === "explorer" ? " mobile-active" : "")}>
-                <div className="panel-heading"><span>EXPLORER</span><div className="explorer-heading-actions"><button onClick={() => setShowAssets(true)} title="Open texture asset manager">▧</button><button onClick={() => importInputRef.current?.click()} title="Import source ZIP">↑</button><button onClick={renameActiveFile} title="Rename or move active file">✎</button><button onClick={deleteActiveFile} title="Delete active file">−</button><button onClick={addFile} title="New file or nested path">＋</button></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div>
+                <div className="panel-heading"><span>EXPLORER</span><div className="explorer-heading-actions"><button onClick={() => setShowAssets(true)} title="Open texture asset manager">▧</button><button onClick={() => importInputRef.current?.click()} title="Import source ZIP">↑</button><button onClick={renameActiveFile} title="Rename or move active file">✎</button><button onClick={deleteActiveFile} title="Delete active file">−</button><button onClick={addFile} title="New file or nested path">＋</button></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={inspectProjectArchive} /></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div>
                 <div className="explorer-search"><span>⌕</span><input value={treeFilter} onChange={(event) => setTreeFilter(event.target.value)} placeholder="Filter files..." aria-label="Filter project files" /></div><div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
                   {[...new Set(files.map((file) => file.path.split("/").slice(0, -1).join("/")).filter(Boolean))].sort().map((folder) => <div key={folder} className="tree-folder"><Icon>⌄</Icon><span>{folder}</span></div>)}
                   {visibleFiles.map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => openProjectFile(file.path)} title={file.path}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon><span className="tree-file-name">{file.path}</span></button>)}
@@ -1620,6 +1663,20 @@ function App() {
                   </aside>
                 </div>
                 <div className="template-dialog-foot"><span>SUPPORTED</span><p>PNG · JPG · WEBP. Assets are stored locally in this browser and included in Source ZIP and .mcpack exports.</p></div>
+              </section>
+            </div>}
+            {showImportCenter && importReport && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowImportCenter(false); }}>
+              <section className="template-dialog import-center-dialog" role="dialog" aria-modal="true" aria-labelledby="import-center-title">
+                <div className="template-dialog-head"><div><span className="template-kicker">ARCHIVE INSPECTION</span><h2 id="import-center-title">Import Center</h2><p>Review the ZIP contents before merging them into your workspace.</p></div><button className="template-close" onClick={() => setShowImportCenter(false)} aria-label="Close import center">×</button></div>
+                <div className="import-archive-name"><span>SELECTED ARCHIVE</span><strong>{importReport.name}</strong></div>
+                <div className="export-center-summary"><div><strong>{importReport.files}</strong><span>TEXT FILES</span></div><div><strong>{importReport.textures}</strong><span>TEXTURES</span></div><div><strong>{importReport.conflicts}</strong><span>PATH CONFLICTS</span></div></div>
+                <div className="export-check-list">
+                  <div className="export-check-row"><span className={"export-check-status " + (importReport.hasManifest ? "status-pass" : "status-warn")}>{importReport.hasManifest ? "✓" : "!"}</span><div><strong>Resource pack manifest</strong><p>{importReport.hasManifest ? "Root manifest.json found in archive." : "No root manifest.json detected. This may be a source-only archive."}</p></div></div>
+                  <div className="export-check-row"><span className="export-check-status status-pass">✓</span><div><strong>UI documents</strong><p>{importReport.uiFiles} JSON document(s) containing root_panel detected.</p></div></div>
+                  <div className="export-check-row"><span className={"export-check-status " + (importReport.conflicts ? "status-warn" : "status-pass")}>{importReport.conflicts ? "!" : "✓"}</span><div><strong>Existing paths</strong><p>{importReport.conflicts ? importReport.conflicts + " path(s) already exist. Import will replace matching files." : "No file path conflicts with the current workspace."}</p></div></div>
+                  <div className="export-check-row"><span className={"export-check-status " + (importReport.unsupported ? "status-warn" : "status-pass")}>{importReport.unsupported ? "!" : "✓"}</span><div><strong>Unsupported or unsafe entries</strong><p>{importReport.unsupported} archive entry/entries will be skipped.</p></div></div>
+                </div>
+                <div className="export-center-foot"><span>IMPORT LIMIT: 15 MB ZIP · 100 TEXT FILES · 40 TEXTURES</span><div><button className="topbar-button" onClick={() => { setShowImportCenter(false); setPendingArchive(null); }}>Cancel</button><button className="export-button" disabled={!pendingArchive || (!importReport.files && !importReport.textures)} onClick={() => { if (!pendingArchive) return; const file = pendingArchive; setShowImportCenter(false); setPendingArchive(null); void importProjectArchive({ target: { files: [file], value: "" } } as unknown as ChangeEvent<HTMLInputElement>); }}>Import into workspace</button></div></div>
               </section>
             </div>}
             {showExportCenter && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExportCenter(false); }}>
