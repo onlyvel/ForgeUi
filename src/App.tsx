@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type ProjectFile = { name: string; path: string; kind: string; content: string };
 
@@ -79,6 +79,57 @@ function App() {
     setFiles((previous) => previous.map((file) => file.path === activeFile ? { ...file, content: value } : file));
     setNotice("Unsaved changes in " + currentFile.name);
   }
+
+  function updateLabelInJson(property: "text" | "color", value: string) {
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      let updated = false;
+      const visit = (node: unknown): unknown => {
+        if (Array.isArray(node)) return node.map(visit);
+        if (node && typeof node === "object") {
+          const record = node as Record<string, unknown>;
+          if (record.type === "label" && (selectedElement === "Welcome Label" || selectedElement === "Root Panel")) {
+            updated = true;
+            return { ...record, [property]: value };
+          }
+          return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, visit(child)]));
+        }
+        return node;
+      };
+      const next = visit(parsed);
+      if (!updated) {
+        setNotice("No label element found in this JSON file.");
+        return;
+      }
+      updateCurrentFile(JSON.stringify(next, null, 2));
+      setNotice("Inspector updated " + property + " in " + currentFile.name);
+    } catch {
+      setNotice("Fix the JSON syntax before using the inspector.");
+    }
+  }
+
+  useEffect(() => {
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      const findLabel = (node: unknown): Record<string, unknown> | null => {
+        if (Array.isArray(node)) {
+          for (const child of node) { const found = findLabel(child); if (found) return found; }
+        } else if (node && typeof node === "object") {
+          const record = node as Record<string, unknown>;
+          if (record.type === "label") return record;
+          for (const child of Object.values(record)) { const found = findLabel(child); if (found) return found; }
+        }
+        return null;
+      };
+      const label = findLabel(parsed);
+      if (label) {
+        if (typeof label.text === "string") setPreviewText(label.text);
+        if (typeof label.color === "string" && /^#[0-9a-fA-F]{6}$/.test(label.color)) setPreviewColor(label.color);
+      }
+    } catch {
+      // Keep the last valid preview while the user edits incomplete JSON.
+    }
+  }, [activeFile, currentFile.content]);
 
   function addFile() {
     const name = window.prompt("New file name", "new_screen.json");
@@ -182,9 +233,9 @@ function App() {
             {showInspector && <aside className="inspector-panel">
               <div className="inspector-title"><span>INSPECTOR</span><span className="inspector-kind">LABEL</span></div>
               <div className="inspector-content"><label>Selected element</label><button className="selected-element" onClick={() => setSelectedElement((value) => value === "Welcome Label" ? "Root Panel" : "Welcome Label")}>{selectedElement}<span>⌄</span></button>
-                <label>Text content</label><input value={previewText} onChange={(event) => setPreviewText(event.target.value)} />
-                <label>Text color</label><div className="color-control"><input type="color" value={previewColor} onChange={(event) => setPreviewColor(event.target.value)} /><span>{previewColor.toUpperCase()}</span></div>
-                <div className="inspector-note">Changes here update the visual simulation. They do not yet rewrite the selected JSON element.</div>
+                <label>Text content</label><input value={previewText} onChange={(event) => { setPreviewText(event.target.value); updateLabelInJson("text", event.target.value); }} />
+                <label>Text color</label><div className="color-control"><input type="color" value={previewColor} onChange={(event) => { setPreviewColor(event.target.value); updateLabelInJson("color", event.target.value); }} /><span>{previewColor.toUpperCase()}</span></div>
+                <div className="inspector-note">Inspector edits now update the first label element in the active JSON file. Preview remains a browser simulation, not an in-game capture.</div>
               </div>
             </aside>}
           </>
