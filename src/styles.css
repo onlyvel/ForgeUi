@@ -1470,3 +1470,13 @@ body{
 .theme-light .template-dialog,.theme-light .workspace-project-card,.theme-light .preferences-section select{background:#fff;color:#30363d}
 .theme-light .project-settings-form input,.theme-light .project-settings-form textarea{background:#f8f9fa;color:#252a30}
 @media(max-width:650px){.preferences-content{padding:2px 15px 14px}.preferences-section{grid-template-columns:1fr;gap:10px}.preferences-section .preferences-toggle{grid-column:1}.preferences-section select{max-width:55%}}
+
+
+/* Component editor controls */
+.component-name-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;padding:10px;margin:2px 0 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.component-name-editor>span{grid-column:1/-1;color:var(--muted);font:700 8px "IBM Plex Mono",monospace;letter-spacing:.8px}
+.component-name-editor strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font:600 10px "IBM Plex Mono",monospace}
+.component-name-editor button{border:1px solid var(--line-strong);border-radius:4px;background:var(--raised);color:var(--orange-soft);padding:5px 8px;font-size:9px}
+.component-name-editor button:hover{border-color:var(--orange);background:var(--orange-wash)}
+.theme-light .component-name-editor{background:#f5f6f7}
+.theme-light .component-name-editor strong{color:#30363d}
