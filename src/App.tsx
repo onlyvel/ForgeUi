@@ -1024,7 +1024,13 @@ function App() {
                     <button className={assetFilterMode === "unused" ? "active" : ""} onClick={() => setAssetFilterMode("unused")}><strong>{textureUsage.unused.length}</strong><span>Unused</span></button>
                     <div className={textureUsage.broken.length ? "texture-broken-count has-issues" : "texture-broken-count"}><strong>{textureUsage.broken.length}</strong><span>Broken refs</span></div>
                   </div>
-                  {textureUsage.broken.length > 0 && <div className="texture-broken-list"><strong>Missing or ambiguous texture references</strong>{textureUsage.broken.slice(0, 5).map((item, index) => <div key={item.path + index}><code>{item.path}</code><small>{item.file} | {item.reason}</small></div>)}</div>}
+                  {textureUsage.unused.length > 0 && <button className="texture-clean-button" onClick={() => {
+                    if (!window.confirm("Remove " + textureUsage.unused.length + " unused texture asset(s)? This does not change your JSON files.")) return;
+                    setTextureAssets((previous) => { const next = { ...previous }; textureUsage.unused.forEach((path) => { delete next[path]; }); return next; });
+                    if (textureUsage.unused.includes(selectedAssetPath)) setSelectedAssetPath("");
+                    setNotice("Removed " + textureUsage.unused.length + " unused texture asset(s).");
+                  }}>Clean unused assets ({textureUsage.unused.length})</button>}
+                  {textureUsage.broken.length > 0 && <div className="texture-broken-list"><strong>References missing from this asset library</strong>{textureUsage.broken.slice(0, 5).map((item, index) => <div key={item.path + index}><code>{item.path}</code><small>{item.file} | {item.reason}</small></div>)}</div>}
                 </div>
                 <div className="asset-editor-layout">
                   <div className="asset-grid">
