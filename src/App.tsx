@@ -1011,6 +1011,45 @@ function App() {
     }
   }
 
+  function renameSelectedElement() {
+    if (!selectedTreeElement || selectedTreeElement.path === "root_panel") {
+      setNotice("The root panel name is fixed.");
+      return;
+    }
+    const currentName = selectedTreeElement.name;
+    const nextName = window.prompt("New component name", currentName)?.trim();
+    if (!nextName || nextName === currentName) return;
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(nextName)) {
+      setNotice("Use letters, numbers, and underscores. Names cannot start with a number.");
+      return;
+    }
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      const segments = selectedTreeElement.path.split(".");
+      const key = segments.pop();
+      const parent = getMutableNodeAtPath(parsed, segments);
+      if (!key || !parent || typeof parent !== "object" || Array.isArray(parent)) {
+        setNotice("This component name cannot be changed here.");
+        return;
+      }
+      const record = parent as Record<string, unknown>;
+      if (!(key in record)) return;
+      if (nextName in record) {
+        setNotice("A component with that name already exists in this container.");
+        return;
+      }
+      record[nextName] = record[key];
+      delete record[key];
+      const nextPath = segments.concat(nextName).join(".");
+      updateCurrentFile(JSON.stringify(parsed, null, 2));
+      setSelectedElementPath(nextPath);
+      setSelectedElementPaths([nextPath]);
+      setNotice("Renamed component to " + nextName + ".");
+    } catch {
+      setNotice("Fix the JSON syntax before renaming a component.");
+    }
+  }
+
   function updateSelectedProperty(property: string, value: unknown) {
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
@@ -1710,6 +1749,7 @@ function App() {
                       <button onClick={() => removeOrDuplicateSelected("duplicate")}>Duplicate</button>
                       <button className="danger-action" onClick={() => removeOrDuplicateSelected("delete")}>Delete</button>
                     </div>
+                    <div className="component-name-editor"><span>COMPONENT NAME</span><strong>{selectedTreeElement.name}</strong><button onClick={renameSelectedElement}>Rename</button></div>
                     <div className="inspector-section-heading">STYLE PRESETS <span>QUICK APPLY</span></div>
                     <div className="style-preset-grid">
                       {(selectedTreeElement.type === "label" ? [
@@ -1738,6 +1778,8 @@ function App() {
                       <label>Text content</label><input value={typeof selectedNode?.text === "string" ? selectedNode.text : ""} onChange={(event) => updateSelectedProperty("text", event.target.value)} />
                       <label>Text color</label><div className="color-control"><input type="color" value={typeof selectedNode?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(selectedNode.color) ? selectedNode.color : "#FFFFFF"} onChange={(event) => updateSelectedProperty("color", event.target.value)} /><span>{typeof selectedNode?.color === "string" ? selectedNode.color.toUpperCase() : "#FFFFFF"}</span></div><label>Text background</label><div className="color-control"><input type="color" value={typeof selectedNode?.background_color === "string" && /^#[0-9a-fA-F]{6}$/.test(selectedNode.background_color) ? selectedNode.background_color : "#292C30"} onChange={(event) => updateSelectedProperty("background_color", event.target.value)} /><span>{typeof selectedNode?.background_color === "string" ? selectedNode.background_color.toUpperCase() : "TRANSPARENT"}</span></div>
                       <label>Font size (px)</label><input type="number" min="1" max="160" value={Number(selectedNode?.font_size ?? 16)} onChange={(event) => updateSelectedProperty("font_size", Number(event.target.value))} />
+                      <label>Label width</label><input value={Array.isArray(selectedNode?.size) ? String(selectedNode.size[0] ?? "") : ""} placeholder="e.g. 240 or 100%" onChange={(event) => updateSelectedProperty("size", [event.target.value, ...(Array.isArray(selectedNode?.size) ? [selectedNode.size[1] ?? "100%"] : ["100%"])])} />
+                      <label>Label height</label><input value={Array.isArray(selectedNode?.size) ? String(selectedNode.size[1] ?? "") : ""} placeholder="e.g. 40 or 100%" onChange={(event) => updateSelectedProperty("size", [Array.isArray(selectedNode?.size) ? selectedNode.size[0] : "100%", event.target.value])} />
                       <label>Text alignment</label><select value={typeof selectedNode?.text_alignment === "string" ? selectedNode.text_alignment : "left"} onChange={(event) => updateSelectedProperty("text_alignment", event.target.value)}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
                       <label>Font weight</label><select value={typeof selectedNode?.font_type === "string" ? selectedNode.font_type : "normal"} onChange={(event) => updateSelectedProperty("font_type", event.target.value)}><option value="normal">Normal</option><option value="bold">Bold</option></select>
                       <label>Line height</label><input type="number" min="0.8" max="3" step="0.1" value={Number(selectedNode?.line_height ?? 1.3)} onChange={(event) => updateSelectedProperty("line_height", Number(event.target.value))} />
