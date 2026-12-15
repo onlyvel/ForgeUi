@@ -704,3 +704,9 @@ body{
 .validation.warning{color:#e5b078}
 .validation.warning i{background:#e5a14f}
 .dock-warning{color:#e5a14f;font-weight:700}
+
+
+.preview-tools .snap-toggle.active{
+  border-color:#74432f;background:#332019;color:#ff9a75;
+}
+.preview-tools .snap-toggle{min-width:43px}
