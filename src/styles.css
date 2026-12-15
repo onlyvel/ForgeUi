@@ -1222,3 +1222,42 @@ body{
 .validation-report-clean{margin:0;padding:9px;color:#a8cba9;font:10px var(--font-ui)}
 .validation-report-note{margin:2px 0 0;color:#85898e;font:9px/1.5 var(--font-ui)}
 @media(max-width:650px){.validation-report{max-height:34dvh;padding:10px}.validation-report-item p{font-size:9px}}
+
+
+/* Reusable component library */
+.component-open-button{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border:1px solid #75442f;border-radius:6px;background:#38251e;color:#ffb08f;font:600 10px var(--font-ui);white-space:nowrap;cursor:pointer}
+.component-open-button:hover{border-color:#f16436;background:#472a20;color:#ffd0bd}
+.component-dialog{width:min(860px,100%)}
+.component-library-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 22px;border-bottom:1px solid #303237}
+.component-library-toolbar>span{color:#a5a6a7;font:600 9px var(--font-code);letter-spacing:1px}
+.component-library-toolbar>div{display:flex;flex-wrap:wrap;gap:5px}
+.component-library-toolbar button{padding:5px 8px;border:1px solid #3b3e43;border-radius:5px;background:#222428;color:#aeb0b3;font:600 8px var(--font-code);cursor:pointer}
+.component-library-toolbar button.active{border-color:#a65b3c;background:#39261f;color:#ffad8d}
+.component-library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;padding:17px 22px 20px}
+.component-library-card{min-width:0;overflow:hidden;border:1px solid #383a3f;border-radius:8px;background:#202226;transition:border-color .15s,transform .15s}
+.component-library-card:hover{border-color:#9a5539;transform:translateY(-2px)}
+.component-art{position:relative;display:grid;place-items:center;height:95px;overflow:hidden;border-bottom:1px solid #34373c;background-color:#17191c;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:14px 14px}
+.component-art>span{position:absolute;left:18%;right:18%;top:24%;bottom:24%;border:1px solid #8e543e;border-radius:4px;background:#79402e66}
+.component-art>i{position:absolute;left:27%;right:27%;top:40%;height:6px;background:#f18b65;border-radius:2px}
+.component-art>b{position:absolute;left:31%;right:31%;top:56%;height:4px;background:#b8a79e;border-radius:2px}
+.component-art-action_button>span{left:28%;right:28%;top:34%;bottom:34%;background:#9e4c2d}
+.component-art-action_button>i{top:47%;left:38%;right:38%;height:5px;background:#fff}
+.component-art-section_heading>span{border:0;background:transparent;top:25%;bottom:25%}
+.component-art-section_heading>i{top:38%;left:18%;right:43%;height:8px}
+.component-art-section_heading>b{top:55%;left:18%;right:27%;height:4px}
+.component-art-divider>span{left:12%;right:12%;top:49%;bottom:auto;height:2px;border:0;background:#f18b65}
+.component-art-divider>i,.component-art-divider>b{display:none}
+.component-art-progress_meter>span{top:54%;bottom:34%;border:0;background:#51575d}
+.component-art-progress_meter>i{top:54%;left:18%;right:43%;height:10px;background:#f16436}
+.component-art-progress_meter>b{top:29%;left:18%;right:45%;height:5px}
+.component-art-notice_banner>span{border-color:#85523c;background:#4b2d22}
+.component-art-notice_banner>i{background:#f18b65;top:35%;left:25%;right:54%}
+.component-art-notice_banner>b{top:54%;left:25%;right:31%;background:#d4c5bd}
+.component-library-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:11px}
+.component-library-copy>small{color:#ef916d;font:600 8px var(--font-code);letter-spacing:.8px}
+.component-library-copy>strong{color:#f1efec;font:650 12px var(--font-display)}
+.component-library-copy>p{min-height:34px;margin:0;color:#999ca1;font:10px/1.5 var(--font-ui)}
+.component-library-copy>button{width:100%;margin-top:5px;padding:8px 7px;border:1px solid #70432f;border-radius:5px;background:#35231d;color:#ffad8d;font:600 9px var(--font-ui);cursor:pointer}
+.component-library-copy>button:hover{background:#49291f;border-color:#f16436}
+@media(max-width:760px){.component-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}.component-library-toolbar{align-items:flex-start;flex-direction:column;padding:12px 16px}.component-library-copy>p{min-height:0}}
+@media(max-width:650px){.component-open-button{min-height:29px;padding:0 8px;font-size:9px}.component-dialog{max-height:88dvh}.component-library-grid{gap:8px}.component-art{height:78px}.component-library-copy{padding:9px}.component-library-copy>strong{font-size:11px}.component-library-copy>p{font-size:9px}}
