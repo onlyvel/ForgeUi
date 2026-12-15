@@ -53,7 +53,6 @@ function App() {
   const [activeView, setActiveView] = useState("Workspace");
   const [activeFile, setActiveFile] = useState(starterFiles[0].path);
   const [files, setFiles] = useState(starterFiles);
-  const [selectedElementIndex, setSelectedElementIndex] = useState(0);
   const [selectedElementPath, setSelectedElementPath] = useState("root_panel.controls.0.my_label");
   const [projectName, setProjectName] = useState("My First UI");
   const [showPreview, setShowPreview] = useState(true);
@@ -93,7 +92,6 @@ function App() {
 
   const currentFile = files.find((file) => file.path === activeFile) ?? files[0];
   const lineCount = currentFile.content.split("\n").length;
-  const previewLabels = collectLabelElements(currentFile.content);
   const uiTreeElements = collectUiTreeElements(currentFile.content);
   const selectedTreeElement = uiTreeElements.find((element) => element.path === selectedElementPath) ?? uiTreeElements.find((element) => element.type === "label") ?? uiTreeElements[0];
   const selectedNode = selectedTreeElement ? getNodeAtPath(currentFile.content, selectedTreeElement.path) : null;
@@ -151,7 +149,6 @@ function App() {
       updateCurrentFile(nextContent);
       const newPath = "root_panel.controls." + (controls.length - 1) + "." + key;
       setSelectedElementPath(newPath);
-      if (type === "label") setSelectedElementIndex(collectLabelElements(nextContent).length - 1);
       setNotice("Added " + key + ". Starter properties may need adapting to the target Bedrock UI schema.");
     } catch {
       setNotice("Fix the JSON syntax before adding an element.");
@@ -310,7 +307,6 @@ function App() {
                   {uiTreeElements.length ? uiTreeElements.map((element) => (
                     <button key={element.path} className={element.path === selectedTreeElement?.path ? "element-tree-row selected" : "element-tree-row"} style={{ paddingLeft: 10 + element.depth * 12 }} onClick={() => {
                       setSelectedElementPath(element.path);
-                      if (element.labelIndex !== null) setSelectedElementIndex(element.labelIndex);
                       setNotice("Selected " + element.name + " from UI hierarchy.");
                     }}>
                       <span className={"element-type-icon type-" + element.type}>{element.type === "panel" ? "▣" : element.type === "label" ? "T" : element.type === "image" ? "▧" : element.type === "button" ? "▱" : "◇"}</span>
@@ -355,7 +351,7 @@ function App() {
                       {uiTreeElements.filter((element)=>element.type!=="root" && element.type!=="unknown").map((element)=>{
                         const node=getNodeAtPath(currentFile.content,element.path);
                         if(!node || element.type==="panel") return <div key={element.path} className={element.path===selectedTreeElement?.path?"sim-panel sim-selected":"sim-panel"} style={{...getLabelAnchorStyle(node?.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)} title={element.name} />;
-                        if(element.type==="label") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-label sim-selected":"sim-label"} style={{...getLabelAnchorStyle(node.anchor_from),color:typeof node.color==="string"?node.color:"#FFFFFF",...getElementBoxStyle(node)}} onClick={()=>{setSelectedElementPath(element.path);if(element.labelIndex!==null)setSelectedElementIndex(element.labelIndex);setNotice("Selected "+element.name+" in viewport.");}}>{typeof node.text==="string"?node.text:element.name}</button>;
+                        if(element.type==="label") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-label sim-selected":"sim-label"} style={{...getLabelAnchorStyle(node.anchor_from),color:typeof node.color==="string"?node.color:"#FFFFFF",...getElementBoxStyle(node)}} onClick={()=>{setSelectedElementPath(element.path);setNotice("Selected "+element.name+" in viewport.");}}>{typeof node.text==="string"?node.text:element.name}</button>;
                         if(element.type==="button") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-bedrock-button sim-selected":"sim-bedrock-button"} style={{...getLabelAnchorStyle(node.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}>{getNestedLabelText(node) || element.name}</button>;
                         if(element.type==="image") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-image sim-selected":"sim-image"} style={{...getLabelAnchorStyle(node.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}><span>▧</span><small>{typeof node.texture==="string"?node.texture.split("/").pop():element.name}</small></button>;
                         return null;
