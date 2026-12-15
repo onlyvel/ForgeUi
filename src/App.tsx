@@ -538,6 +538,12 @@ function App() {
         return;
       }
 
+      if (modifier && event.key.toLowerCase() === "d" && !editingText) {
+        event.preventDefault();
+        removeOrDuplicateSelected("duplicate");
+        return;
+      }
+
       if (editingText || modifier || event.altKey) return;
       if (event.key === "Escape") {
         setSelectedElementPath("root_panel");
