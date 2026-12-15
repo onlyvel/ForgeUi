@@ -164,7 +164,6 @@ function App() {
   function updateSelectedProperty(property: string, value: unknown) {
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
-      let index = 0;
       let updated = false;
       const visit = (node: unknown, path: string): unknown => {
         if (Array.isArray(node)) return node.map((child, index) => visit(child, path ? path + "." + index : String(index)));
