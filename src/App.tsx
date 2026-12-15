@@ -589,13 +589,13 @@ function App() {
         return;
       }
 
-      if (modifier && event.key.toLowerCase() === "z" && !editingText) {
+      if (modifier && event.key.toLowerCase() === "z") {
         event.preventDefault();
         if (event.shiftKey) redoEdit();
         else undoEdit();
         return;
       }
-      if (modifier && event.key.toLowerCase() === "y" && !editingText) {
+      if (modifier && event.key.toLowerCase() === "y") {
         event.preventDefault();
         redoEdit();
         return;
