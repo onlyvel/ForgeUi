@@ -108,12 +108,23 @@ function App() {
   const visibleFiles = files.filter((file) => (file.path + " " + file.kind).toLowerCase().includes(treeFilter.toLowerCase()));
   const isJson = currentFile.name.endsWith(".json");
   const validation = useMemo(() => {
-    if (!isJson) return { label: "Text file", detail: "No JSON validation needed", ok: true };
+    if (!isJson) return { label: "Text file", detail: "No JSON validation needed", ok: true, warnings: [] as string[] };
     try {
-      JSON.parse(currentFile.content);
-      return { label: "Valid JSON", detail: "Syntax check passed", ok: true };
+      const parsed: unknown = JSON.parse(currentFile.content);
+      const warnings = validateUiDocument(parsed);
+      return {
+        label: warnings.length ? "JSON with hints" : "Valid JSON",
+        detail: warnings.length ? warnings.length + " structure hint(s)" : "Syntax and UI structure passed",
+        ok: true,
+        warnings
+      };
     } catch (error) {
-      return { label: "JSON issue", detail: error instanceof Error ? error.message : "Invalid JSON", ok: false };
+      return {
+        label: "JSON issue",
+        detail: error instanceof Error ? error.message : "Invalid JSON",
+        ok: false,
+        warnings: [] as string[]
+      };
     }
   }, [currentFile, isJson]);
 
@@ -524,7 +535,7 @@ function App() {
 
               <section className={"code-panel mobile-panel" + (mobilePanel === "code" ? " mobile-active" : "")}>
                 <div className="tab-strip"><div className="file-tab"><span className="json-mark">{isJson ? "{}" : "·"}</span>{currentFile.name}<span className="tab-close">×</span></div><span className="tab-path">{currentFile.path}</span></div>
-                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={validation.ok ? "validation valid" : "validation invalid"}><i />{validation.label}</span><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
+                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={validation.ok ? "validation valid" : "validation invalid"}><i />{validation.label}</span><button onClick={() => setNotice(validation.warnings.length ? validation.warnings.join(" • ") : validation.ok ? "JSON syntax and basic UI structure checks passed." : validation.detail)}>Validate UI</button><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
                 <div className="code-editor">
                   <div className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, index) => <span key={index}>{index + 1}</span>)}</div>
                   <textarea spellCheck={false} aria-label={"Code editor for " + currentFile.name} value={currentFile.content} onChange={(event) => updateCurrentFile(event.target.value)} />
@@ -613,6 +624,66 @@ function App() {
 
 
 
+
+function validateUiDocument(parsed: unknown): string[] {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return ["The document root must be a JSON object."];
+  }
+  const root = parsed as Record<string, unknown>;
+  const warnings: string[] = [];
+  const validAnchors = new Set([
+    "top_left","top_middle","top_right","left_middle","center",
+    "right_middle","bottom_left","bottom_middle","bottom_right"
+  ]);
+  if (typeof root.namespace !== "string" || !root.namespace.trim()) {
+    warnings.push("Missing or empty namespace.");
+  }
+  const rootPanel = root.root_panel;
+  if (!rootPanel || typeof rootPanel !== "object" || Array.isArray(rootPanel)) {
+    warnings.push("Missing root_panel object.");
+    return warnings;
+  }
+  const visit = (value: unknown, path: string) => {
+    if (Array.isArray(value)) {
+      value.forEach((child, index) => visit(child, path + "[" + index + "]"));
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    const record = value as Record<string, unknown>;
+    if (typeof record.type === "string") {
+      const type = record.type.toLowerCase();
+      if (!["panel","label","image","button"].includes(type)) {
+        warnings.push(path + ": unknown preview control type '" + type + "'.");
+      }
+      if (type === "label" && typeof record.text !== "string") {
+        warnings.push(path + ": label is missing text.");
+      }
+      if (type === "image" && typeof record.texture !== "string") {
+        warnings.push(path + ": image is missing a texture reference.");
+      }
+      if (record.size !== undefined && (!Array.isArray(record.size) || record.size.length < 2)) {
+        warnings.push(path + ": size should contain width and height.");
+      }
+      if (record.offset !== undefined && (!Array.isArray(record.offset) || record.offset.length < 2)) {
+        warnings.push(path + ": offset should contain X and Y.");
+      }
+      for (const anchorKey of ["anchor_from","anchor_to"]) {
+        if (record[anchorKey] !== undefined && (typeof record[anchorKey] !== "string" || !validAnchors.has(record[anchorKey] as string))) {
+          warnings.push(path + ": invalid " + anchorKey + " value.");
+        }
+      }
+      if (record.controls !== undefined && !Array.isArray(record.controls) && (typeof record.controls !== "object" || record.controls === null)) {
+        warnings.push(path + ": controls should be an array or object.");
+      }
+    }
+    Object.entries(record).forEach(([key, child]) => visit(child, path ? path + "." + key : key));
+  };
+  if ((rootPanel as Record<string, unknown>).type !== "panel") {
+    warnings.push("root_panel should use type 'panel'.");
+  }
+  visit(rootPanel, "root_panel");
+  return [...new Set(warnings)].slice(0, 30);
+}
 
 function getAnchoredElementStyle(node: Record<string, unknown> | null): Record<string, string> {
   if (!node) return {};
