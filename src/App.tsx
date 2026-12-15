@@ -505,7 +505,6 @@ function App() {
           continue;
         }
         if (supportedImage.test(path)) {
-          const imageSizeHint = 0;
           if (Object.keys(importedTextures).length >= 40) { skipped++; continue; }
           const base64 = await entry.async("base64");
           const imageSize = Math.floor(base64.length * 0.75);
