@@ -995,6 +995,8 @@ function getAnchoredElementStyle(node: Record<string, unknown> | null): Record<s
     bottom: "auto",
     transform: `translate(${-from.x}%, ${-from.y}%)`,
     boxSizing: "border-box",
+    "--forge-anchor-x": from.x + "%",
+    "--forge-anchor-y": from.y + "%",
   };
 
   const width = size[0];
