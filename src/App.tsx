@@ -201,6 +201,8 @@ function App() {
     setUndoStack((previous) => previous.slice(0, -1));
     setRedoStack((previous) => [...previous, currentFile.content].slice(-50));
     setFiles((previous) => previous.map((file) => file.path === activeFile ? { ...file, content: previousContent } : file));
+    setSelectedElementPath("root_panel");
+    setSelectedElementPaths(["root_panel"]);
     lastHistoryAtRef.current = 0;
     setNotice("Undo applied to " + currentFile.name);
   }
@@ -211,6 +213,8 @@ function App() {
     setRedoStack((previous) => previous.slice(0, -1));
     setUndoStack((previous) => [...previous, currentFile.content].slice(-50));
     setFiles((previous) => previous.map((file) => file.path === activeFile ? { ...file, content: nextContent } : file));
+    setSelectedElementPath("root_panel");
+    setSelectedElementPaths(["root_panel"]);
     lastHistoryAtRef.current = 0;
     setNotice("Redo applied to " + currentFile.name);
   }
