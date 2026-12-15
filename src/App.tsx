@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import JSZip from "jszip";
 
 type ProjectFile = { name: string; path: string; kind: string; content: string };
@@ -387,15 +387,16 @@ function App() {
                 <div className="preview-subtitle"><span className="engine-dot" /> LIVE JSON LAYOUT <span className="sim-tag">ELEMENT PREVIEW</span></div>
                 <div className="device-stage plain-preview-stage">
                   <div className="plain-preview-canvas" style={{ transform: "scale(" + zoom / 100 + ")" }}>
-                    {uiTreeElements.filter((element)=>element.type!=="root" && element.type!=="unknown").map((element)=>{
-                      const node=getNodeAtPath(currentFile.content,element.path);
-                      if(!node || element.type==="panel") return <div key={element.path} className={element.path===selectedTreeElement?.path?"plain-sim-panel sim-selected":"plain-sim-panel"} style={{...getAnchoredElementStyle(node)}} onClick={()=>setSelectedElementPath(element.path)} title={element.name} />;
-                      if(element.type==="label") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-label sim-selected":"plain-sim-label"} style={{...getAnchoredElementStyle(node),color:typeof node.color==="string"?node.color:"#FFFFFF"}} onClick={()=>{setSelectedElementPath(element.path);setNotice("Selected "+element.name+" in preview.");}}>{typeof node.text==="string"?node.text:element.name}</button>;
-                      if(element.type==="button") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-button sim-selected":"plain-sim-button"} style={{...getAnchoredElementStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}>{getNestedLabelText(node) || element.name}</button>;
-                      if(element.type==="image") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-image sim-selected":"plain-sim-image"} style={{...getAnchoredElementStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}><span>▧</span><small>{typeof node.texture==="string"?node.texture.split("/").pop():element.name}</small></button>;
-                      return null;
-                    })}
-                    {!uiTreeElements.some((element)=>["panel","label","button","image"].includes(element.type)) && <div className="plain-preview-empty">No previewable UI elements in this file.</div>}
+                    {(() => {
+                      const rootNode = getNodeAtPath(currentFile.content, "root_panel");
+                      return rootNode
+                        ? renderPreviewNode(rootNode, "root_panel", selectedTreeElement?.path ?? "", (path) => {
+                            setSelectedElementPath(path);
+                            const item = uiTreeElements.find((element) => element.path === path);
+                            if (item) setNotice("Selected " + item.name + " in preview.");
+                          }, true)
+                        : <div className="plain-preview-empty">No root_panel found in this UI file.</div>;
+                    })()}
                   </div>
                 </div>
                 <div className="preview-legend"><i /> Plain layout canvas <span>·</span> Select elements directly to edit properties</div>
@@ -501,6 +502,75 @@ function toCssLength(value: unknown): string {
     return /^-?\\d+(\\.\\d+)?$/.test(trimmed) ? trimmed + "px" : trimmed;
   }
   return "0px";
+}
+
+function renderPreviewNode(
+  node: Record<string, unknown>,
+  path: string,
+  selectedPath: string,
+  onSelect: (path: string) => void,
+  isRoot = false
+): ReactNode {
+  const type = typeof node.type === "string" ? node.type.toLowerCase() : "unknown";
+  const name = path.split(".").filter(Boolean).pop() ?? type;
+  const selected = path === selectedPath;
+  const children: ReactNode[] = [];
+  const controls = node.controls;
+
+  const addControl = (entry: unknown, entryPath: string) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return;
+    const record = entry as Record<string, unknown>;
+    if (typeof record.type === "string") {
+      children.push(renderPreviewNode(record, entryPath, selectedPath, onSelect));
+      return;
+    }
+    Object.entries(record).forEach(([key, value]) => {
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, onSelect));
+      }
+    });
+  };
+
+  if (Array.isArray(controls)) controls.forEach((entry, index) => addControl(entry, path + ".controls." + index));
+  else if (controls && typeof controls === "object") {
+    Object.entries(controls as Record<string, unknown>).forEach(([key, value]) => addControl(value, path + ".controls." + key));
+  }
+
+  if (isRoot) {
+    return <div key={path} className="plain-preview-root">{children}</div>;
+  }
+
+  const style = getAnchoredElementStyle(node);
+  const select = () => onSelect(path);
+  if (type === "panel") {
+    return (
+      <div key={path} className={selected ? "plain-sim-panel sim-selected" : "plain-sim-panel"} style={style} onClick={(event) => { event.stopPropagation(); select(); }} title={name}>
+        {children}
+      </div>
+    );
+  }
+  if (type === "label") {
+    return (
+      <button key={path} type="button" className={selected ? "plain-sim-label sim-selected" : "plain-sim-label"} style={{ ...style, color: typeof node.color === "string" ? node.color : "#FFFFFF" }} onClick={(event) => { event.stopPropagation(); select(); }}>
+        {typeof node.text === "string" ? node.text : name}
+      </button>
+    );
+  }
+  if (type === "button") {
+    return (
+      <div key={path} role="button" tabIndex={0} className={selected ? "plain-sim-button sim-selected" : "plain-sim-button"} style={style} onClick={(event) => { event.stopPropagation(); select(); }}>
+        {getNestedLabelText(node) || name}
+      </div>
+    );
+  }
+  if (type === "image") {
+    return (
+      <button key={path} type="button" className={selected ? "plain-sim-image sim-selected" : "plain-sim-image"} style={style} onClick={(event) => { event.stopPropagation(); select(); }}>
+        <span>▧</span><small>{typeof node.texture === "string" ? node.texture.split("/").pop() : name}</small>
+      </button>
+    );
+  }
+  return null;
 }
 
 function getNestedLabelText(node: Record<string, unknown>): string {
