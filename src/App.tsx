@@ -57,6 +57,7 @@ function App() {
   const [files, setFiles] = useState(starterFiles);
   const [selectedElementPath, setSelectedElementPath] = useState("root_panel.controls.0.my_label");
   const [selectedElementPaths, setSelectedElementPaths] = useState<string[]>(["root_panel.controls.0.my_label"]);
+  const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [projectName, setProjectName] = useState("My First UI");
   const [showPreview, setShowPreview] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
@@ -511,7 +512,7 @@ function App() {
                   <div className="element-tree-heading"><span>UI HIERARCHY</span><span>{uiTreeElements.length}</span></div>
                   {uiTreeElements.length ? uiTreeElements.map((element) => (
                     <button key={element.path} className={selectedElementPaths.includes(element.path) ? "element-tree-row selected" : "element-tree-row"} style={{ paddingLeft: 10 + element.depth * 12 }} onClick={() => {
-                      selectElement(element.path, false);
+                      selectElement(element.path, multiSelectMode);
                       setNotice("Selected " + element.name + " from UI hierarchy.");
                     }}>
                       <span className={"element-type-icon type-" + element.type}>{element.type === "panel" ? "▣" : element.type === "label" ? "T" : element.type === "image" ? "▧" : element.type === "button" ? "▱" : "◇"}</span>
@@ -542,7 +543,7 @@ function App() {
                       const rootNode = getNodeAtPath(currentFile.content, "root_panel");
                       return rootNode
                         ? renderPreviewNode(rootNode, "root_panel", selectedTreeElement?.path ?? "", selectedElementPaths, (path, additive) => {
-                            selectElement(path, additive);
+                            selectElement(path, additive || multiSelectMode);
                             const item = uiTreeElements.find((element) => element.path === path);
                             if (item) setNotice("Selected " + item.name + " in preview.");
                           }, (path, deltaX, deltaY) => moveElementBy(path, deltaX, deltaY), (path, deltaX, deltaY) => resizeElementBy(path, deltaX, deltaY), true)
@@ -555,6 +556,11 @@ function App() {
               {showInspector && <aside className={"inspector-panel mobile-panel" + (mobilePanel === "inspector" ? " mobile-active" : "")}>
                 <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={() => addElementToJson("label")} title="Quick add label">＋ Label</button></div>
                 <div className="inspector-content">
+                  <div className="selection-mode-row">
+                    <button className={multiSelectMode ? "selection-mode active" : "selection-mode"} onClick={() => setMultiSelectMode((value) => !value)}>
+                      {multiSelectMode ? "✓ Multi-select on" : "＋ Multi-select"}
+                    </button>
+                  </div>
                   {selectedElementPaths.length > 1 && <>
                     <div className="multi-selection-bar"><strong>{selectedElementPaths.length} ELEMENTS SELECTED</strong><span>{multiSelectionParent ? "Same parent" : "Different parents"}</span></div>
                     <div className="multi-align-row">
@@ -711,7 +717,7 @@ function renderPreviewNode(
       if (event.button !== 0) return;
       event.stopPropagation();
       event.currentTarget.setPointerCapture(event.pointerId);
-      if (!event.shiftKey) select(false);
+      if (!event.shiftKey && !multiSelectMode) select(false);
     },
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
       event.stopPropagation();
@@ -745,7 +751,7 @@ function renderPreviewNode(
   ) : null;
   if (type === "panel") {
     return (
-      <div key={path} className={selected ? "plain-sim-panel sim-selected" : "plain-sim-panel"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(event.shiftKey); }} title={name}>
+      <div key={path} className={selected ? "plain-sim-panel sim-selected" : "plain-sim-panel"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(event.shiftKey || multiSelectMode); }} title={name}>
         {children}
         {resizeHandle}
       </div>
