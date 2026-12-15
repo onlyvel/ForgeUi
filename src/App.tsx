@@ -95,6 +95,7 @@ function App() {
   const currentFile = files.find((file) => file.path === activeFile) ?? files[0];
   const lineCount = currentFile.content.split("\n").length;
   const previewLabels = collectLabelElements(currentFile.content);
+  const uiTreeElements = collectUiTreeElements(currentFile.content);
   const selectedLabel = previewLabels[Math.min(selectedElementIndex, Math.max(0, previewLabels.length - 1))];
   const visibleFiles = files.filter((file) => (file.path + " " + file.kind).toLowerCase().includes(treeFilter.toLowerCase()));
   const isJson = currentFile.name.endsWith(".json");
@@ -269,6 +270,23 @@ function App() {
                   {visibleFiles.filter((file) => file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => setActiveFile(file.path)}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon>{file.name}</button>)}
                   {visibleFiles.filter((file) => !file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file root-file active" : "tree-file root-file"} onClick={() => setActiveFile(file.path)}><Icon>▧</Icon>{file.name}</button>)}
                 </div>
+                <div className="element-tree">
+                  <div className="element-tree-heading"><span>UI HIERARCHY</span><span>{uiTreeElements.length}</span></div>
+                  {uiTreeElements.length ? uiTreeElements.map((element) => (
+                    <button key={element.path} className={element.type === "label" && element.labelIndex === selectedElementIndex ? "element-tree-row selected" : "element-tree-row"} style={{ paddingLeft: 10 + element.depth * 12 }} onClick={() => {
+                      if (element.type === "label" && element.labelIndex !== null) {
+                        setSelectedElementIndex(element.labelIndex);
+                        setNotice("Selected " + element.name + " from UI hierarchy.");
+                      } else {
+                        setNotice(element.name + " is visible in the hierarchy. Its inspector controls are not implemented yet.");
+                      }
+                    }}>
+                      <span className={"element-type-icon type-" + element.type}>{element.type === "panel" ? "▣" : element.type === "label" ? "T" : element.type === "image" ? "▧" : element.type === "button" ? "▱" : "◇"}</span>
+                      <span className="element-tree-name">{element.name}</span>
+                      <span className="element-tree-type">{element.type}</span>
+                    </button>
+                  )) : <div className="element-tree-empty">No UI controls detected in this file.</div>}
+                </div>
                 <div className="explorer-foot"><span className="tiny-status" /> {files.length} files in project</div>
               </aside>
 
@@ -311,6 +329,40 @@ function App() {
 }
 
 
+
+
+type UiTreeElement = { name: string; type: string; path: string; depth: number; labelIndex: number | null };
+
+function collectUiTreeElements(content: string): UiTreeElement[] {
+  try {
+    const parsed: unknown = JSON.parse(content);
+    const result: UiTreeElement[] = [];
+    let labelIndex = 0;
+    const visit = (node: unknown, depth: number, path: string) => {
+      if (Array.isArray(node)) {
+        node.forEach((child, index) => visit(child, depth, path + "." + index));
+        return;
+      }
+      if (!node || typeof node !== "object") return;
+      const record = node as Record<string, unknown>;
+      if (typeof record.type === "string") {
+        const type = record.type.toLowerCase();
+        const name = path.split(".").filter(Boolean).pop() || type;
+        const currentLabelIndex = type === "label" ? labelIndex++ : null;
+        result.push({ name, type, path, depth, labelIndex: currentLabelIndex });
+        Object.entries(record).forEach(([key, value]) => {
+          if (key !== "type") visit(value, depth + 1, path + "." + key);
+        });
+        return;
+      }
+      Object.entries(record).forEach(([key, value]) => visit(value, depth, path ? path + "." + key : key));
+    };
+    visit(parsed, 0, "");
+    return result;
+  } catch {
+    return [];
+  }
+}
 
 function getLabelAnchorStyle(anchor: unknown): Record<string, string> {
   const positions: Record<string, Record<string, string>> = {
