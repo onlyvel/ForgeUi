@@ -1330,3 +1330,12 @@ body{
 }
 .history-action:disabled>span{color:#62666c}
 .history-action:disabled>small{opacity:.5}
+
+
+/* Multi-file project manager */
+.tree-file{gap:7px}
+.tree-file-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-folder{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.explorer-heading-actions button[title^="Rename"],
+.explorer-heading-actions button[title^="Delete"]{color:#d4b3a3}
+.explorer-heading-actions button[title^="Delete"]:hover{color:#ff9a8c;border-color:#9b5148}
