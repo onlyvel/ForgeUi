@@ -291,7 +291,7 @@ function getLabelAnchorStyle(anchor: unknown): Record<string, string> {
     bottom_right: { right: "8%", bottom: "18%", transform: "none", textAlign: "right" },
   };
   const key = typeof anchor === "string" ? anchor : "center";
-  return positions[key] ?? positions.center;
+  return { left: "auto", right: "auto", top: "auto", bottom: "auto", ... (positions[key] ?? positions.center) };
 }
 
 function collectLabelElements(content: string): Array<Record<string, unknown> & { key: string }> {
