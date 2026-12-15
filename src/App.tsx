@@ -66,6 +66,9 @@ function App() {
   const [snapToGrid, setSnapToGrid] = useState(false);
   const [treeFilter, setTreeFilter] = useState("");
   const [saveState, setSaveState] = useState("LOCAL SESSION");
+  const [undoStack, setUndoStack] = useState<string[]>([]);
+  const [redoStack, setRedoStack] = useState<string[]>([]);
+  const lastHistoryAtRef = useRef(0);
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -173,12 +176,42 @@ function App() {
     setActiveFile(path);
     setSelectedElementPath("root_panel");
     setSelectedElementPaths(["root_panel"]);
+    setUndoStack([]);
+    setRedoStack([]);
+    lastHistoryAtRef.current = 0;
     setNotice("Opened " + path);
   }
 
   function updateCurrentFile(value: string) {
+    if (value === currentFile.content) return;
+    const now = Date.now();
+    if (now - lastHistoryAtRef.current > 450) {
+      setUndoStack((previous) => [...previous, currentFile.content].slice(-50));
+    }
+    lastHistoryAtRef.current = now;
+    setRedoStack([]);
     setFiles((previous) => previous.map((file) => file.path === activeFile ? { ...file, content: value } : file));
     setNotice("Unsaved changes in " + currentFile.name);
+  }
+
+  function undoEdit() {
+    if (!undoStack.length) return;
+    const previousContent = undoStack[undoStack.length - 1];
+    setUndoStack((previous) => previous.slice(0, -1));
+    setRedoStack((previous) => [...previous, currentFile.content].slice(-50));
+    setFiles((previous) => previous.map((file) => file.path === activeFile ? { ...file, content: previousContent } : file));
+    lastHistoryAtRef.current = 0;
+    setNotice("Undo applied to " + currentFile.name);
+  }
+
+  function redoEdit() {
+    if (!redoStack.length) return;
+    const nextContent = redoStack[redoStack.length - 1];
+    setRedoStack((previous) => previous.slice(0, -1));
+    setUndoStack((previous) => [...previous, currentFile.content].slice(-50));
+    setFiles((previous) => previous.map((file) => file.path === activeFile ? { ...file, content: nextContent } : file));
+    lastHistoryAtRef.current = 0;
+    setNotice("Redo applied to " + currentFile.name);
   }
 
   function addElementToJson(type: "panel" | "label" | "image" | "button") {
@@ -547,6 +580,18 @@ function App() {
         return;
       }
 
+      if (modifier && event.key.toLowerCase() === "z" && !editingText) {
+        event.preventDefault();
+        if (event.shiftKey) redoEdit();
+        else undoEdit();
+        return;
+      }
+      if (modifier && event.key.toLowerCase() === "y" && !editingText) {
+        event.preventDefault();
+        redoEdit();
+        return;
+      }
+
       if (modifier && event.key.toLowerCase() === "d" && !editingText) {
         event.preventDefault();
         removeOrDuplicateSelected("duplicate");
@@ -640,7 +685,7 @@ function App() {
 
               <section className={"code-panel mobile-panel" + (mobilePanel === "code" ? " mobile-active" : "")}>
                 <div className="tab-strip"><div className="file-tab"><span className="json-mark">{isJson ? "{}" : "·"}</span>{currentFile.name}<span className="tab-close">×</span></div><span className="tab-path">{currentFile.path}</span></div>
-                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={!validation.ok ? "validation invalid" : validation.warnings.length ? "validation warning" : "validation valid"}><i />{validation.label}</span><button onClick={() => setNotice(validation.warnings.length ? validation.warnings.join(" • ") : validation.ok ? (isUiDocument ? "JSON syntax and basic UI structure checks passed." : "JSON syntax check passed. No root_panel UI screen was detected.") : validation.detail)}>{isUiDocument ? "Validate UI" : "Validate JSON"}</button><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
+                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={!validation.ok ? "validation invalid" : validation.warnings.length ? "validation warning" : "validation valid"}><i />{validation.label}</span><button disabled={!undoStack.length} onClick={undoEdit} title="Undo last edit">Undo</button><button disabled={!redoStack.length} onClick={redoEdit} title="Redo last edit">Redo</button><button onClick={() => setNotice(validation.warnings.length ? validation.warnings.join(" • ") : validation.ok ? (isUiDocument ? "JSON syntax and basic UI structure checks passed." : "JSON syntax check passed. No root_panel UI screen was detected.") : validation.detail)}>{isUiDocument ? "Validate UI" : "Validate JSON"}</button><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
                 <div className="code-editor">
                   <div className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, index) => <span key={index}>{index + 1}</span>)}</div>
                   <textarea spellCheck={false} aria-label={"Code editor for " + currentFile.name} value={currentFile.content} onChange={(event) => updateCurrentFile(event.target.value)} />
