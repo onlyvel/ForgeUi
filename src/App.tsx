@@ -522,7 +522,7 @@ function App() {
             <span className="save-state"><i /> {saveState}</span>
             <button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
             <button className="topbar-button" onClick={() => { try { localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName })); setSaveState("SAVED LOCALLY"); setNotice("Workspace saved to this browser."); } catch { setSaveState("SAVE FAILED"); } }}>Save</button>
-            <button className="topbar-button" onClick={downloadProject}>Source</button><button className="export-button" onClick={() => void downloadMcpack()}><Icon>↓</Icon> Export .mcpack</button>
+            <button className="topbar-button" onClick={downloadProject}>Source ZIP</button><button className="export-button" onClick={() => void downloadMcpack()}><Icon>↓</Icon> Export .mcpack</button>
           </div>
         </header>
 
