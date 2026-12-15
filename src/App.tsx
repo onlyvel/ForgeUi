@@ -262,6 +262,7 @@ function App() {
       updateCurrentFile(nextContent);
       const newPath = targetPanelPath + ".controls." + (controls.length - 1) + "." + key;
       setSelectedElementPath(newPath);
+      setSelectedElementPaths([newPath]);
       setNotice("Added " + key + " inside " + targetPanelPath.split(".").pop() + ". Properties may need adapting to the target Bedrock UI schema.");
     } catch {
       setNotice("Fix the JSON syntax before adding an element.");
@@ -363,11 +364,14 @@ function App() {
         if (mode === "delete") {
           parent.splice(index, 1);
           setSelectedElementPath("root_panel");
+          setSelectedElementPaths(["root_panel"]);
           setNotice("Element deleted.");
         } else {
           const clone = JSON.parse(JSON.stringify(parent[index]));
           parent.splice(index + 1, 0, clone);
-          setSelectedElementPath(parentSegments.concat(String(index + 1), Object.keys(clone as object)[0] ?? "").join("."));
+          const duplicatePath = parentSegments.concat(String(index + 1), Object.keys(clone as object)[0] ?? "").join(".");
+          setSelectedElementPath(duplicatePath);
+          setSelectedElementPaths([duplicatePath]);
           setNotice("Element duplicated.");
         }
       } else if (typeof parent === "object") {
@@ -383,7 +387,9 @@ function App() {
           let nextKey = base, suffix = 2;
           while (nextKey in record) nextKey = base + suffix++;
           record[nextKey] = clone;
-          setSelectedElementPath(parentSegments.concat(nextKey).join("."));
+          const duplicatePath = parentSegments.concat(nextKey).join(".");
+          setSelectedElementPath(duplicatePath);
+          setSelectedElementPaths([duplicatePath]);
           setNotice("Element duplicated as " + nextKey + ".");
         }
       }
