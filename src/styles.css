@@ -373,3 +373,89 @@ button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
   .bedrock-hotbar span{width:clamp(16px,5vw,24px);height:clamp(16px,5vw,24px)}
   .preview-subtitle .sim-tag{font-size:6px}
 }
+
+
+/* Plain UI preview canvas, without a simulated game screen */
+.plain-preview-stage{
+  position:relative;
+  display:block;
+  padding:0;
+  overflow:auto;
+  background:#141518;
+  background-image:radial-gradient(#34363a 0.7px,transparent 0.7px);
+  background-size:16px 16px;
+}
+.plain-preview-canvas{
+  position:relative;
+  width:100%;
+  min-width:220px;
+  height:100%;
+  min-height:260px;
+  transform-origin:top left;
+  overflow:hidden;
+  background:transparent;
+}
+.plain-sim-panel{
+  position:absolute;
+  min-width:20px;
+  min-height:20px;
+  border:1px dashed #f1643680;
+  background:#f1643608;
+  cursor:pointer;
+}
+.plain-sim-label{
+  position:absolute;
+  max-width:85%;
+  padding:2px 4px;
+  border:1px solid transparent;
+  background:transparent;
+  font:600 13px/1.3 "DM Sans",sans-serif;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+}
+.plain-sim-button{
+  position:absolute;
+  min-width:56px;
+  min-height:28px;
+  padding:5px 11px;
+  border:1px solid #55585d;
+  border-radius:3px;
+  background:#292c30;
+  color:#f0f0ed;
+  font:11px "DM Sans",sans-serif;
+  cursor:pointer;
+}
+.plain-sim-image{
+  position:absolute;
+  display:grid;
+  place-content:center;
+  gap:3px;
+  min-width:28px;
+  min-height:28px;
+  border:1px dashed #8d9c83;
+  background:#252a25;
+  color:#dce8d3;
+  cursor:pointer;
+}
+.plain-sim-image span{font-size:20px}
+.plain-sim-image small{max-width:100px;overflow:hidden;text-overflow:ellipsis;font:8px "IBM Plex Mono",monospace}
+.plain-sim-panel.sim-selected,
+.plain-sim-label.sim-selected,
+.plain-sim-button.sim-selected,
+.plain-sim-image.sim-selected{
+  outline:1px solid var(--orange);
+  outline-offset:1px;
+}
+.plain-preview-empty{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:#77797d;
+  font-size:10px;
+}
+@media(max-width:650px){
+  .plain-preview-stage{min-height:250px}
+  .plain-preview-canvas{min-height:250px}
+}
