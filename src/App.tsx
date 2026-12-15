@@ -1319,14 +1319,18 @@ function App() {
 
   function duplicateWorkspaceProject(project: WorkspaceProject) {
     const copy: WorkspaceProject = { ...project, id: "project-" + crypto.randomUUID(), name: project.name + " Copy", files: JSON.parse(JSON.stringify(project.files)) as ProjectFile[], updatedAt: Date.now() };
-    setWorkspaceProjects((previous) => [...previous, copy]);
+    const nextProjects = [...workspaceProjects, copy];
+    setWorkspaceProjects(nextProjects);
+    try { localStorage.setItem("forgeui.projects.v1", JSON.stringify({ projects: nextProjects, activeProjectId })); } catch { setNotice("Project storage is full. Export a Source ZIP backup."); return; }
     setNotice("Duplicated " + project.name + ".");
   }
 
   function renameWorkspaceProject(project: WorkspaceProject) {
     const nextName = window.prompt("Rename project", project.name)?.trim();
     if (!nextName || nextName === project.name) return;
-    setWorkspaceProjects((previous) => previous.map((item) => item.id === project.id ? { ...item, name: nextName, updatedAt: Date.now() } : item));
+    const nextProjects = workspaceProjects.map((item) => item.id === project.id ? { ...item, name: nextName, updatedAt: Date.now() } : item);
+    setWorkspaceProjects(nextProjects);
+    try { localStorage.setItem("forgeui.projects.v1", JSON.stringify({ projects: nextProjects, activeProjectId })); } catch { setNotice("Project storage is full. Export a Source ZIP backup."); return; }
     if (activeProjectId === project.id) setProjectName(nextName);
     setNotice("Renamed project to " + nextName + ".");
   }
@@ -1339,6 +1343,7 @@ function App() {
     if (!window.confirm("Delete " + project.name + "? Its saved project files cannot be recovered.")) return;
     const remaining = workspaceProjects.filter((item) => item.id !== project.id);
     setWorkspaceProjects(remaining);
+    try { localStorage.setItem("forgeui.projects.v1", JSON.stringify({ projects: remaining, activeProjectId: activeProjectId === project.id ? remaining[0].id : activeProjectId })); } catch { setNotice("Project storage is full. Export a Source ZIP backup."); return; }
     if (activeProjectId === project.id) switchWorkspaceProject(remaining[0]);
     setNotice("Deleted " + project.name + ".");
   }
@@ -1450,12 +1455,16 @@ function App() {
       if (modifier && event.key.toLowerCase() === "s") {
         event.preventDefault();
         try {
+          const updated = workspaceProjects.map((project) => project.id === activeProjectId ? { ...project, name: projectName, files, activeFile, updatedAt: Date.now() } : project);
+          const projects = updated.some((project) => project.id === activeProjectId) ? updated : [{ id: activeProjectId, name: projectName, files, activeFile, updatedAt: Date.now() }, ...updated];
+          setWorkspaceProjects(projects);
+          localStorage.setItem("forgeui.projects.v1", JSON.stringify({ projects, activeProjectId }));
           localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName }));
           setSaveState("SAVED LOCALLY");
-          setNotice("Workspace saved to this browser.");
+          setNotice("Project saved locally.");
         } catch {
           setSaveState("SAVE FAILED");
-          setNotice("Could not save this workspace in browser storage.");
+          setNotice("Could not save this project in browser storage.");
         }
         return;
       }
