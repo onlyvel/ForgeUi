@@ -275,3 +275,28 @@ button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
   .inspector-content>input,.selected-element{min-height:40px}
   .topbar-actions .topbar-button{display:inline-flex}
 }
+
+
+/* Visual JSON UI hierarchy */
+.element-tree{padding:8px 7px 12px;border-top:1px solid var(--line);margin-top:4px;min-height:100px}
+.element-tree-heading{height:27px;display:flex;align-items:center;justify-content:space-between;padding:0 5px 5px;color:#85878b;font:600 8px "IBM Plex Mono",monospace;letter-spacing:.8px}
+.element-tree-heading span:last-child{color:#f08a61}
+.element-tree-row{width:100%;height:29px;display:flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:4px;background:transparent;text-align:left;color:#b8b9b7;font-size:9px;min-width:0}
+.element-tree-row:hover{background:#222428;color:#eee}
+.element-tree-row.selected{background:#2a1c17;border-color:#593222;color:#ff9a75}
+.element-type-icon{width:17px;height:17px;flex:0 0 17px;display:grid;place-items:center;border-radius:4px;background:#282a2e;color:#b7b8b6;font:600 9px "IBM Plex Mono",monospace}
+.type-panel{color:#e0a078;background:#34241e}
+.type-label{color:#a9c2d7;background:#202c36}
+.type-image{color:#a9c99c;background:#263326}
+.type-button{color:#e4c28c;background:#342f23}
+.element-tree-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.element-tree-type{color:#696c70;font:8px "IBM Plex Mono",monospace}
+.element-tree-row.selected .element-tree-type{color:#c87a59}
+.element-tree-empty{padding:10px 5px;color:#77797d;font-size:9px;line-height:1.5}
+@media(max-width:1180px){
+  .element-tree{max-height:220px;overflow:auto}
+}
+@media(max-width:650px){
+  .element-tree{max-height:180px;overflow:auto}
+  .element-tree-row{height:34px}
+}
