@@ -996,3 +996,21 @@ body{
   max-width:none;
   max-height:none;
 }
+
+
+/* Selected anchor origin indicator */
+.sim-selected::after{
+  content:"";
+  position:absolute;
+  left:var(--forge-anchor-x,50%);
+  top:var(--forge-anchor-y,50%);
+  width:8px;
+  height:8px;
+  border:1px solid #fff;
+  border-radius:50%;
+  background:#f16436;
+  box-shadow:0 0 0 3px #f1643640,0 1px 5px #000b;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+  z-index:29;
+}
