@@ -303,8 +303,8 @@ function App() {
     anchor.href = url;
     anchor.download = projectName.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-source.txt";
     anchor.click();
-    URL.revokeObjectURL(url);
-    setNotice("Source bundle downloaded. This is not an .mcpack build yet.");
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice("Source bundle downloaded. Use Export .mcpack to package the project for Minecraft Bedrock.");
   }
 
   return (
