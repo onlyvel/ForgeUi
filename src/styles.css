@@ -918,3 +918,41 @@ body{
   }
   .preview-expand-button{height:26px;padding:0 7px;font-size:8px}
 }
+
+
+/* Preview readability and high-resolution workspace */
+.plain-sim-label{
+  min-width:1px;
+  min-height:1em;
+  font-size:16px;
+  line-height:1.35;
+  text-align:left;
+}
+.plain-sim-button{
+  font-size:14px;
+  line-height:1.25;
+}
+.editor-layout.preview-focus .plain-preview-canvas{
+  width:min(100%,1600px);
+}
+.editor-layout.preview-focus .plain-preview-stage{
+  overscroll-behavior:contain;
+  scrollbar-color:#55585e #1b1d20;
+}
+.editor-layout.preview-focus .preview-legend{
+  flex:none;
+}
+.preview-tools>span:not(.viewport-chip){
+  min-width:34px;
+  text-align:center;
+  font:600 9px var(--font-code);
+  color:#c9c9c7;
+}
+@media(max-width:650px){
+  .plain-sim-label{font-size:15px}
+  .plain-sim-button{font-size:13px}
+  .editor-layout.preview-focus .plain-preview-canvas{
+    width:100%;
+    max-width:none;
+  }
+}
