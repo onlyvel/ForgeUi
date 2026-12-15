@@ -129,12 +129,13 @@ flowchart LR
     <td width="50%" valign="top">
 
 ### 📦 Import & Export
+- Import text-based source ZIP archives (JSON, JS, TS, CSS, LANG, and Markdown)
 - Export source files as a folder-preserving ZIP
 - Basic resource-pack structure
 - `.mcpack` packaging with manifest UUID placeholder replacement
 - File-path and manifest checks before export
 - UI structure hints during export
-- Importing existing projects and full format validation planned
+- Binary asset import, .mcpack import, and full format validation planned
 
     </td>
     <td width="50%" valign="top">
@@ -243,7 +244,7 @@ These are candidate technologies and may change after implementation research.
 
 </div>
 
-**Current stage:** functional web prototype. The current build supports a responsive workspace, JSON editing, element hierarchy, canvas selection and positioning, basic structural hints, and source/resource-pack export. It is not yet a complete Minecraft Bedrock UI authoring environment. Full schema validation, importing, templates, reusable components, undo/redo, AI integrations, and automated compatibility testing are still outstanding. There is no public release date.
+**Current stage:** functional web prototype. The current build supports a responsive workspace, JSON editing, element hierarchy, canvas selection and positioning, multi-selection, alignment, optional grid snapping, basic structural hints, text-based ZIP import, and source/resource-pack export. It is not yet a complete Minecraft Bedrock UI authoring environment. Full schema validation, importing, templates, reusable components, undo/redo, AI integrations, and automated compatibility testing are still outstanding. There is no public release date.
 
 ## 🤝 Contributing
 
