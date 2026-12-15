@@ -3,6 +3,8 @@ import JSZip from "jszip";
 
 type ProjectFile = { name: string; path: string; kind: string; content: string };
 type WorkspaceProject = { id: string; name: string; files: ProjectFile[]; activeFile: string; updatedAt: number };
+type ForgePreferences = { theme: "dark" | "light"; defaultResolution: string; autosaveDelay: number; snapToGrid: boolean; showLineNumbers: boolean; wordWrap: boolean; showCanvasGrid: boolean };
+const DEFAULT_PREFERENCES: ForgePreferences = { theme: "dark", defaultResolution: "16:9", autosaveDelay: 450, snapToGrid: false, showLineNumbers: true, wordWrap: false, showCanvasGrid: true };
 
 const starterFiles: ProjectFile[] = [
   { name: "hud_screen.json", path: "ui/hud_screen.json", kind: "JSON UI", content: `{
@@ -401,6 +403,8 @@ function App() {
   const [activeProjectId, setActiveProjectId] = useState("default");
   const [projectsReady, setProjectsReady] = useState(false);
   const [showWorkspaceManager, setShowWorkspaceManager] = useState(false);
+  const [showPreferences, setShowPreferences] = useState(false);
+  const [preferences, setPreferences] = useState<ForgePreferences>(DEFAULT_PREFERENCES);
   const [showProjectSettings, setShowProjectSettings] = useState(false);
   const [showExportCenter, setShowExportCenter] = useState(false);
   const [showImportCenter, setShowImportCenter] = useState(false);
@@ -480,6 +484,27 @@ function App() {
 
   useEffect(() => {
     try {
+      const saved = localStorage.getItem("forgeui.preferences.v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<ForgePreferences>;
+        const next = { ...DEFAULT_PREFERENCES, ...parsed };
+        if (["dark", "light"].includes(String(next.theme))) setPreferences(next as ForgePreferences);
+      }
+    } catch { setNotice("Editor preferences could not be restored. Defaults are active."); }
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem("forgeui.preferences.v1", JSON.stringify(preferences)); }
+    catch { setNotice("Preferences could not be saved in this browser."); }
+  }, [preferences]);
+
+  useEffect(() => {
+    setSnapToGrid(preferences.snapToGrid);
+    setViewportPreset(preferences.defaultResolution);
+  }, [preferences.snapToGrid, preferences.defaultResolution]);
+
+  useEffect(() => {
+    try {
       const savedProjects = localStorage.getItem("forgeui.projects.v1");
       if (savedProjects) {
         const parsed = JSON.parse(savedProjects) as { projects?: WorkspaceProject[]; activeProjectId?: string };
@@ -535,9 +560,9 @@ function App() {
         setSaveState("SAVE FAILED");
         setNotice("Project storage is full or unavailable. Export a Source ZIP backup.");
       }
-    }, 450);
+    }, preferences.autosaveDelay);
     return () => window.clearTimeout(handle);
-  }, [files, projectName, activeFile, activeProjectId, projectsReady]);
+  }, [files, projectName, activeFile, activeProjectId, projectsReady, preferences.autosaveDelay]);
 
   const filesRef = useRef(files);
   filesRef.current = files;
@@ -1546,7 +1571,7 @@ function App() {
   }, [files, projectName, currentFile, selectedTreeElement, undoStack, redoStack]);
 
   return (
-    <div className="forge-app">
+    <div className={"forge-app" + (preferences.theme === "light" ? " theme-light" : "")}>
       <aside className="rail">
         <a className="rail-brand" href="/" aria-label="ForgeUi"><Anvil /></a>
         <div className="rail-divider" />
@@ -1566,7 +1591,7 @@ function App() {
           <div className="topbar-brand"><span className="mini-anvil"><Anvil /></span><strong>ForgeUi</strong><span className="topbar-slash">/</span><button className="topbar-project-switch" onClick={() => setShowWorkspaceManager(true)}>{projectName} <span>⌄</span></button></div>
           <div className="topbar-actions">
             <span className="save-state"><i /> {saveState}</span>
-            <button className="topbar-button" onClick={openProjectSettings}>Project settings</button><button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
+            <button className="topbar-button" onClick={() => setShowPreferences(true)}>⚙ Preferences</button><button className="topbar-button" onClick={openProjectSettings}>Project settings</button><button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
             <button className="topbar-button" onClick={() => { try { const updated = workspaceProjects.map((project) => project.id === activeProjectId ? { ...project, name: projectName, files, activeFile, updatedAt: Date.now() } : project); const next = updated.some((project) => project.id === activeProjectId) ? updated : [{ id: activeProjectId, name: projectName, files, activeFile, updatedAt: Date.now() }, ...updated]; setWorkspaceProjects(next); localStorage.setItem("forgeui.projects.v1", JSON.stringify({ projects: next, activeProjectId })); localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName })); setSaveState("SAVED LOCALLY"); setNotice("Project saved locally."); } catch { setSaveState("SAVE FAILED"); } }}>Save</button>
             <button className="topbar-button" onClick={() => importInputRef.current?.click()}>Import ZIP</button>
             <button className="topbar-button" onClick={downloadProject}>Source ZIP</button><button className="export-button" onClick={() => setShowExportCenter(true)}><Icon>↓</Icon> Export Center</button>
@@ -1627,8 +1652,8 @@ function App() {
                   <p className="validation-report-note">Checks cover common UI structures, not the complete official Bedrock schema. Review compatibility in Minecraft before release.</p>
                 </div>}
                 <div className="code-editor">
-                  <div className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, index) => <span key={index}>{index + 1}</span>)}</div>
-                  <textarea spellCheck={false} aria-label={"Code editor for " + currentFile.name} value={currentFile.content} onChange={(event) => updateCurrentFile(event.target.value)} />
+                  {preferences.showLineNumbers && <div className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, index) => <span key={index}>{index + 1}</span>)}</div>}
+                  <textarea className={preferences.wordWrap ? "editor-wrap" : ""} spellCheck={false} aria-label={"Code editor for " + currentFile.name} value={currentFile.content} onChange={(event) => updateCurrentFile(event.target.value)} />
                 </div>
                 <div className="editor-statusbar"><span>{currentFile.name}</span><span>{lineCount} lines <b>·</b> UTF-8 <b>·</b> {isJson ? "JSON" : "TEXT"}</span></div>
               </section>
@@ -1637,7 +1662,7 @@ function App() {
                 <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><button className={previewFocus ? "preview-expand-button active" : "preview-expand-button"} onClick={() => setPreviewFocus((value) => !value)} title={previewFocus ? "Exit expanded preview" : "Expand preview"}>{previewFocus ? "↙ Exit focus" : "⛶ Expand"}</button><span className="viewport-chip">LOGICAL {previewResolution.width}×{previewResolution.height}</span><select className="viewport-select" aria-label="Preview aspect ratio" value={viewportPreset} onChange={(event) => setViewportPreset(event.target.value)}><option value="16:9">16:9 · 1920×1080</option><option value="16:10">16:10 · 1920×1200</option><option value="4:3">4:3 · 1600×1200</option><option value="21:9">21:9 · 2560×1080</option></select><button onClick={() => setZoom((value) => Math.max(25, value - 5))}>−</button><span>{zoom}%</span><span className="preview-fit-readout" title="Automatic fit scale">FIT {Math.round(previewScale * 100)}%</span><button onClick={() => setZoom((value) => Math.min(250, value + 5))}>＋</button><button className="zoom-reset" onClick={() => setZoom(100)} title="Reset zoom">100%</button><button className={snapToGrid ? "snap-toggle active" : "snap-toggle"} onClick={() => setSnapToGrid((value) => !value)} title="Snap movement to an 8px grid">Snap 8</button></div></div>
                 <div className="preview-subtitle"><span className="engine-dot" /> LIVE JSON LAYOUT <span className="sim-tag">ELEMENT PREVIEW</span></div>
                 <div className="device-stage plain-preview-stage">
-                  <div ref={previewCanvasRef} className="plain-preview-canvas" style={{ aspectRatio: viewportPreset.replace(":", " / ") }}>
+                  <div ref={previewCanvasRef} className={"plain-preview-canvas" + (preferences.showCanvasGrid ? "" : " no-canvas-grid")} style={{ aspectRatio: viewportPreset.replace(":", " / ") }}>
                     <div className="plain-preview-logical" style={{ width: previewResolution.width, height: previewResolution.height, transform: "scale(" + (previewScale * zoom / 100) + ")" }}>
                     {(() => {
                       const rootNode = getNodeAtPath(currentFile.content, "root_panel");
@@ -1829,6 +1854,19 @@ function App() {
                 <div className="export-center-summary"><div><strong>{files.length}</strong><span>PROJECT FILES</span></div><div><strong>{Object.keys(textureAssets).length}</strong><span>TEXTURE ASSETS</span></div><div><strong>{exportReport.filter((item) => item.status === "FAIL").length}</strong><span>BLOCKING ISSUES</span></div></div>
                 <div className="export-check-list">{exportReport.map((item) => <div className="export-check-row" key={item.title}><span className={"export-check-status status-" + item.status.toLowerCase()}>{item.status === "PASS" ? "✓" : item.status === "WARN" ? "!" : "×"}</span><div><strong>{item.title}</strong><p>{item.detail}</p></div></div>)}</div>
                 <div className="export-center-foot"><span>PACKAGING DOES NOT GUARANTEE IN-GAME UI COMPATIBILITY.</span><div><button className="topbar-button" onClick={() => setShowExportCenter(false)}>Close</button><button className="export-button" disabled={exportReport.some((item) => item.status === "FAIL")} onClick={() => { setShowExportCenter(false); void downloadMcpack(); }}><Icon>↓</Icon> Build .mcpack</button></div></div>
+              </section>
+            </div>}
+            {showPreferences && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowPreferences(false); }}>
+              <section className="template-dialog preferences-dialog" role="dialog" aria-modal="true" aria-labelledby="preferences-title">
+                <div className="template-dialog-head"><div><span className="template-kicker">EDITOR CONFIGURATION</span><h2 id="preferences-title">Settings & Preferences</h2><p>Preferences are saved locally in this browser.</p></div><button className="template-close" onClick={() => setShowPreferences(false)} aria-label="Close preferences">×</button></div>
+                <div className="preferences-content">
+                  <section className="preferences-section"><div><strong>Appearance</strong><small>Choose the workspace color scheme.</small></div><div className="preferences-choice-row"><button className={preferences.theme === "dark" ? "active" : ""} onClick={() => setPreferences((p) => ({ ...p, theme: "dark" }))}>Dark</button><button className={preferences.theme === "light" ? "active" : ""} onClick={() => setPreferences((p) => ({ ...p, theme: "light" }))}>Light</button></div></section>
+                  <section className="preferences-section"><div><strong>Canvas</strong><small>Default landscape artboard and preview helpers.</small></div><label>Default resolution<select value={preferences.defaultResolution} onChange={(event) => setPreferences((p) => ({ ...p, defaultResolution: event.target.value }))}><option value="16:9">16:9 · 1920 × 1080</option><option value="16:10">16:10 · 1920 × 1200</option><option value="4:3">4:3 · 1600 × 1200</option><option value="21:9">21:9 · 2560 × 1080</option></select></label><label className="preferences-toggle"><span>Show canvas grid</span><input type="checkbox" checked={preferences.showCanvasGrid} onChange={(event) => setPreferences((p) => ({ ...p, showCanvasGrid: event.target.checked }))} /></label><label className="preferences-toggle"><span>Snap movement to 8px grid</span><input type="checkbox" checked={preferences.snapToGrid} onChange={(event) => setPreferences((p) => ({ ...p, snapToGrid: event.target.checked }))} /></label></section>
+                  <section className="preferences-section"><div><strong>Code editor</strong><small>Adjust the editing surface.</small></div><label className="preferences-toggle"><span>Show line numbers</span><input type="checkbox" checked={preferences.showLineNumbers} onChange={(event) => setPreferences((p) => ({ ...p, showLineNumbers: event.target.checked }))} /></label><label className="preferences-toggle"><span>Wrap long lines</span><input type="checkbox" checked={preferences.wordWrap} onChange={(event) => setPreferences((p) => ({ ...p, wordWrap: event.target.checked }))} /></label></section>
+                  <section className="preferences-section"><div><strong>Autosave</strong><small>Delay before workspace changes are stored.</small></div><label>Save delay<select value={preferences.autosaveDelay} onChange={(event) => setPreferences((p) => ({ ...p, autosaveDelay: Number(event.target.value) }))}><option value={250}>250 ms · Fast</option><option value={450}>450 ms · Balanced</option><option value={800}>800 ms · Relaxed</option><option value={1200}>1.2 s · Minimal writes</option></select></label></section>
+                  <div className="preferences-foot"><span>STORAGE</span><p>{workspaceProjects.length} local project(s) · {files.length} files in this project · {Object.keys(textureAssets).length} texture asset(s). Preferences do not delete project data.</p><button onClick={() => { setPreferences(DEFAULT_PREFERENCES); setNotice("Editor preferences reset to defaults."); }}>Reset preferences</button></div>
+                </div>
+                <div className="template-dialog-foot"><span>LOCAL SETTINGS</span><button className="export-button" onClick={() => setShowPreferences(false)}>Done</button></div>
               </section>
             </div>}
             {showProjectSettings && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowProjectSettings(false); }}>
