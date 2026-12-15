@@ -349,10 +349,37 @@ function App() {
               </section>
 
               {showPreview && <section className="preview-panel">
-                <div className="panel-heading"><span>PREVIEW</span><div className="preview-tools"><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button></div></div>
-                <div className="preview-subtitle">BROWSER SIMULATION <span>NOT IN-GAME</span></div>
-                <div className="device-stage"><div className="game-screen" style={{ transform: "scale(" + zoom / 100 + ")" }}><div className="game-sky"><span className="sun" /><span className="cloud cloud-one" /><span className="cloud cloud-two" /><div className="block-hills" /></div><div className="game-hotbar"><span>◈</span><span>▣</span><span>▤</span><span>⌁</span><span>▧</span><span>◇</span><span>▦</span><span>◉</span><span>▣</span></div>{previewLabels.length > 0 ? previewLabels.map((label, index) => <button key={label.key + "-" + index} type="button" className={index === selectedElementIndex ? "preview-label selected" : "preview-label"} style={{ ...getLabelAnchorStyle(label.anchor_from), color: typeof label.color === "string" ? label.color : "#FFFFFF" }} onClick={() => { setSelectedElementIndex(index); const match = uiTreeElements.find((item) => item.type === "label" && item.labelIndex === index); if (match) setSelectedElementPath(match.path); setNotice("Selected " + label.key + " on canvas."); }} title={"Select " + label.key}>{typeof label.text === "string" ? label.text : label.key}</button>) : <div className="preview-empty">No label elements found</div>}</div></div>
-                <div className="preview-legend"><i /> Simulated Bedrock screen <span>•</span> Visual placeholder</div>
+                <div className="panel-heading"><span>BEDROCK VIEWPORT</span><div className="preview-tools"><span className="viewport-chip">16:9</span><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button></div></div>
+                <div className="preview-subtitle"><span className="engine-dot" /> FORGEUI BEDROCK SIMULATOR <span className="sim-tag">SIMULATED · NOT MINECRAFT ENGINE</span></div>
+                <div className="device-stage bedrock-stage">
+                  <div className="bedrock-viewport" style={{ transform: "scale(" + zoom / 100 + ")" }}>
+                    <div className="bedrock-world">
+                      <div className="world-sun" /><div className="world-cloud cloud-a" /><div className="world-cloud cloud-b" />
+                      <div className="world-mountain mountain-back" /><div className="world-mountain mountain-front" />
+                      <div className="world-ground"><span /></div>
+                    </div>
+                    <div className="bedrock-vignette" />
+                    <div className="bedrock-crosshair"><i /><b /></div>
+                    <div className="bedrock-status">
+                      <div className="status-hearts">{Array.from({length:10},(_,i)=><span key={i}>♥</span>)}</div>
+                      <div className="status-food">{Array.from({length:10},(_,i)=><span key={i}>●</span>)}</div>
+                    </div>
+                    <div className="bedrock-xp"><span>12</span><i><b /></i></div>
+                    <div className="bedrock-hotbar">{Array.from({length:9},(_,i)=><span key={i} className={i===0?"hotbar-selected":""}>{["⚔","▧","▦","◈","▣","⌁","◇","▤","◉"][i]}</span>)}</div>
+                    <div className="bedrock-hand" />
+                    <div className="bedrock-ui-layer">
+                      {uiTreeElements.filter((element)=>element.type!=="root" && element.type!=="unknown").map((element,index)=>{
+                        const node=getNodeAtPath(currentFile.content,element.path);
+                        if(!node || element.type==="panel") return <div key={element.path} className={element.path===selectedTreeElement?.path?"sim-panel sim-selected":"sim-panel"} style={getElementBoxStyle(node)} onClick={()=>setSelectedElementPath(element.path)} title={element.name} />;
+                        if(element.type==="label") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-label sim-selected":"sim-label"} style={{...getLabelAnchorStyle(node.anchor_from),color:typeof node.color==="string"?node.color:"#FFFFFF",...getElementBoxStyle(node)}} onClick={()=>{setSelectedElementPath(element.path);if(element.labelIndex!==null)setSelectedElementIndex(element.labelIndex);setNotice("Selected "+element.name+" in viewport.");}}>{typeof node.text==="string"?node.text:element.name}</button>;
+                        if(element.type==="button") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-bedrock-button sim-selected":"sim-bedrock-button"} style={getElementBoxStyle(node)} onClick={()=>setSelectedElementPath(element.path)}>{getNestedLabelText(node) || element.name}</button>;
+                        if(element.type==="image") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-image sim-selected":"sim-image"} style={getElementBoxStyle(node)} onClick={()=>setSelectedElementPath(element.path)}><span>▧</span><small>{typeof node.texture==="string"?node.texture.split("/").pop():element.name}</small></button>;
+                        return null;
+                      })}
+                    </div>
+                  </div>
+                </div>
+                <div className="preview-legend"><i /> HUD simulation <span>·</span> Select elements directly on the viewport</div>
               </section>}
               {showInspector && <aside className="inspector-panel">
                 <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={() => addElementToJson("label")} title="Quick add label">＋ Label</button></div>
@@ -399,6 +426,35 @@ function App() {
 
 
 
+
+function getElementBoxStyle(node: Record<string, unknown> | null): Record<string, string> {
+  if (!node) return {};
+  const size = Array.isArray(node.size) ? node.size : [];
+  const offset = Array.isArray(node.offset) ? node.offset : [];
+  const width = size[0], height = size[1];
+  const style: Record<string,string> = {};
+  if (typeof width === "string" || typeof width === "number") style.width = typeof width === "number" ? width + "px" : width;
+  if (typeof height === "string" || typeof height === "number") style.height = typeof height === "number" ? height + "px" : height;
+  if (offset.length > 1) {
+    style.marginLeft = String(offset[0]) + "px";
+    style.marginTop = String(offset[1]) + "px";
+  }
+  if (typeof node.alpha === "number") style.opacity = String(Math.max(0,Math.min(1,node.alpha)));
+  return style;
+}
+
+function getNestedLabelText(node: Record<string, unknown>): string {
+  if (typeof node.text === "string") return node.text;
+  for (const child of Object.values(node)) {
+    if (child && typeof child === "object" && !Array.isArray(child)) {
+      const record = child as Record<string,unknown>;
+      if (record.type === "label" && typeof record.text === "string") return record.text;
+      const nested = getNestedLabelText(record);
+      if (nested) return nested;
+    }
+  }
+  return "";
+}
 
 function getNodeAtPath(content: string, path: string): Record<string, unknown> | null {
   try {
