@@ -546,7 +546,7 @@ function App() {
     }
     const parseVersion = (value: string): number[] | null => {
       const parts = value.trim().split(".");
-      if (parts.length !== 3 || parts.some((part) => !/^\\d+$/.test(part))) return null;
+      if (parts.length !== 3 || parts.some((part) => !/^\d+$/.test(part))) return null;
       const numbers = parts.map(Number);
       return numbers.every((part) => Number.isSafeInteger(part) && part >= 0) ? numbers : null;
     };
