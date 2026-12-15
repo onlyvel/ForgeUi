@@ -691,3 +691,11 @@ body{
 .multi-align-row button:disabled{opacity:.38;cursor:not-allowed}
 .multi-align-row button:not(:disabled):hover{border-color:var(--orange);color:#ffab8b}
 .multi-selection-hint{margin:0;color:#888b8f;font:9px/1.55 var(--font-ui)}
+
+
+.selection-mode-row{display:flex}
+.selection-mode{
+  width:100%;min-height:35px;border:1px solid #3b3d42;border-radius:6px;
+  background:#202226;color:#bfc1c3;font:600 10px var(--font-ui);
+}
+.selection-mode.active{border-color:#74432f;background:#332019;color:#ff9a75}
