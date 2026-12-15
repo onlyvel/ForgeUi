@@ -383,37 +383,22 @@ function App() {
               </section>
 
               {showPreview && <section className="preview-panel">
-                <div className="panel-heading"><span>BEDROCK VIEWPORT</span><div className="preview-tools"><span className="viewport-chip">16:9</span><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button></div></div>
-                <div className="preview-subtitle"><span className="engine-dot" /> FORGEUI BEDROCK SIMULATOR <span className="sim-tag">SIMULATED · NOT MINECRAFT ENGINE</span></div>
-                <div className="device-stage bedrock-stage">
-                  <div className="bedrock-viewport" style={{ transform: "scale(" + zoom / 100 + ")" }}>
-                    <div className="bedrock-world">
-                      <div className="world-sun" /><div className="world-cloud cloud-a" /><div className="world-cloud cloud-b" />
-                      <div className="world-mountain mountain-back" /><div className="world-mountain mountain-front" />
-                      <div className="world-ground"><span /></div>
-                    </div>
-                    <div className="bedrock-vignette" />
-                    <div className="bedrock-crosshair"><i /><b /></div>
-                    <div className="bedrock-status">
-                      <div className="status-hearts">{Array.from({length:10},(_,i)=><span key={i}>♥</span>)}</div>
-                      <div className="status-food">{Array.from({length:10},(_,i)=><span key={i}>●</span>)}</div>
-                    </div>
-                    <div className="bedrock-xp"><span>12</span><i><b /></i></div>
-                    <div className="bedrock-hotbar">{Array.from({length:9},(_,i)=><span key={i} className={i===0?"hotbar-selected":""}>{["⚔","▧","▦","◈","▣","⌁","◇","▤","◉"][i]}</span>)}</div>
-                    <div className="bedrock-hand" />
-                    <div className="bedrock-ui-layer">
-                      {uiTreeElements.filter((element)=>element.type!=="root" && element.type!=="unknown").map((element)=>{
-                        const node=getNodeAtPath(currentFile.content,element.path);
-                        if(!node || element.type==="panel") return <div key={element.path} className={element.path===selectedTreeElement?.path?"sim-panel sim-selected":"sim-panel"} style={{...getLabelAnchorStyle(node?.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)} title={element.name} />;
-                        if(element.type==="label") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-label sim-selected":"sim-label"} style={{...getLabelAnchorStyle(node.anchor_from),color:typeof node.color==="string"?node.color:"#FFFFFF",...getElementBoxStyle(node)}} onClick={()=>{setSelectedElementPath(element.path);setNotice("Selected "+element.name+" in viewport.");}}>{typeof node.text==="string"?node.text:element.name}</button>;
-                        if(element.type==="button") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-bedrock-button sim-selected":"sim-bedrock-button"} style={{...getLabelAnchorStyle(node.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}>{getNestedLabelText(node) || element.name}</button>;
-                        if(element.type==="image") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"sim-image sim-selected":"sim-image"} style={{...getLabelAnchorStyle(node.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}><span>▧</span><small>{typeof node.texture==="string"?node.texture.split("/").pop():element.name}</small></button>;
-                        return null;
-                      })}
-                    </div>
+                <div className="panel-heading"><span>PREVIEW CANVAS</span><div className="preview-tools"><span className="viewport-chip">CANVAS</span><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button></div></div>
+                <div className="preview-subtitle"><span className="engine-dot" /> LIVE JSON LAYOUT <span className="sim-tag">ELEMENT PREVIEW</span></div>
+                <div className="device-stage plain-preview-stage">
+                  <div className="plain-preview-canvas" style={{ transform: "scale(" + zoom / 100 + ")" }}>
+                    {uiTreeElements.filter((element)=>element.type!=="root" && element.type!=="unknown").map((element)=>{
+                      const node=getNodeAtPath(currentFile.content,element.path);
+                      if(!node || element.type==="panel") return <div key={element.path} className={element.path===selectedTreeElement?.path?"plain-sim-panel sim-selected":"plain-sim-panel"} style={{...getLabelAnchorStyle(node?.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)} title={element.name} />;
+                      if(element.type==="label") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-label sim-selected":"plain-sim-label"} style={{...getLabelAnchorStyle(node.anchor_from),color:typeof node.color==="string"?node.color:"#FFFFFF",...getElementBoxStyle(node)}} onClick={()=>{setSelectedElementPath(element.path);setNotice("Selected "+element.name+" in preview.");}}>{typeof node.text==="string"?node.text:element.name}</button>;
+                      if(element.type==="button") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-button sim-selected":"plain-sim-button"} style={{...getLabelAnchorStyle(node.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}>{getNestedLabelText(node) || element.name}</button>;
+                      if(element.type==="image") return <button key={element.path} type="button" className={element.path===selectedTreeElement?.path?"plain-sim-image sim-selected":"plain-sim-image"} style={{...getLabelAnchorStyle(node.anchor_from),...getElementBoxStyle(node)}} onClick={()=>setSelectedElementPath(element.path)}><span>▧</span><small>{typeof node.texture==="string"?node.texture.split("/").pop():element.name}</small></button>;
+                      return null;
+                    })}
+                    {!uiTreeElements.some((element)=>["panel","label","button","image"].includes(element.type)) && <div className="plain-preview-empty">No previewable UI elements in this file.</div>}
                   </div>
                 </div>
-                <div className="preview-legend"><i /> HUD simulation <span>·</span> Select elements directly on the viewport</div>
+                <div className="preview-legend"><i /> Plain layout canvas <span>·</span> Select elements directly to edit properties</div>
               </section>}
               {showInspector && <aside className="inspector-panel">
                 <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={() => addElementToJson("label")} title="Quick add label">＋ Label</button></div>
