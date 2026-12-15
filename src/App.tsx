@@ -721,7 +721,7 @@ function App() {
         zip.file(path, file.content);
       }
       for (const [assetPath, dataUrl] of Object.entries(textureAssets)) {
-        const path = assetPath.replace(/\\\\/g, "/").replace(/^\\/+/, "");
+        const path = assetPath.replace(/\\/g, "/").replace(/^\/+/, "");
         const match = /^data:image\/(png|jpeg|webp);base64,([a-zA-Z0-9+/=]+)$/.exec(dataUrl);
         if (!match) throw new Error("Unsupported texture data for " + assetPath);
         if (seenPaths.has(path)) throw new Error("Texture path conflicts with a project file: " + path);
