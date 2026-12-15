@@ -238,3 +238,40 @@ button{cursor:pointer;color:inherit}
   .editor-layout .inspector-title{position:relative}
   .editor-layout.preview-hidden .code-panel{height:430px}
 }
+
+
+/* Precision pass: hierarchy, controls, and editor affordances */
+.explorer-search{
+  height:34px;margin:9px 9px 0;padding:0 9px;display:flex;align-items:center;gap:7px;
+  border:1px solid #34363a;border-radius:5px;background:#131417;color:#77797d;
+}
+.explorer-search>span{font-size:16px;line-height:1}
+.explorer-search input{min-width:0;width:100%;border:0;outline:0;background:transparent;color:var(--text);font-size:10px}
+.explorer-search input::placeholder{color:#686a6e}
+.inspector-section-heading{
+  margin:7px 0 1px;padding-bottom:8px;border-bottom:1px solid var(--line);
+  color:#777a7e;font:600 8px "IBM Plex Mono",monospace;letter-spacing:1px;
+}
+.inspector-meta{display:grid;grid-template-columns:1fr 1.2fr;gap:8px 10px;padding:3px 0;color:#77797d;font-size:9px}
+.inspector-meta strong{color:#c3c4c1;font-weight:500;text-align:right;overflow-wrap:anywhere}
+.inspector-content>input,.selected-element{min-height:34px}
+.inspector-content input:focus-visible,.selected-element:focus-visible,
+.explorer-search:focus-within{outline:1px solid var(--orange);outline-offset:1px}
+.tree-file{min-height:31px}
+.rail-button,.topbar-button,.export-button,.editor-toolbar button,.preview-tools button,.dock-right button,.inspector-add{min-height:32px}
+.file-tab{position:relative}
+.file-tab:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:1px;background:var(--orange)}
+.editor-toolbar{border-bottom:1px solid #222428}
+.validation{font:9px "IBM Plex Mono",monospace}
+.preview-panel .panel-heading{background:#191a1d}
+.device-stage{background-image:radial-gradient(#2b2d31 0.7px,transparent 0.7px);background-size:13px 13px}
+.game-screen{transform-origin:center center}
+.preview-label{user-select:none}
+button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+@media(max-width:650px){
+  .explorer-search{margin:7px 8px 0;height:36px}
+  .project-tree{padding-top:7px}
+  .inspector-content{padding:14px}
+  .inspector-content>input,.selected-element{min-height:40px}
+  .topbar-actions .topbar-button{display:inline-flex}
+}
