@@ -434,6 +434,9 @@ function App() {
       const firstJson = imported.find((file) => file.path.endsWith(".json"));
       const first = firstUi ?? firstJson ?? imported[0];
       setActiveFile(first.path);
+      setUndoStack([]);
+      setRedoStack([]);
+      lastHistoryAtRef.current = 0;
       setSelectedElementPath("root_panel");
       setSelectedElementPaths(["root_panel"]);
       setNotice("Imported " + imported.length + " text file(s)" + (skipped ? "; skipped " + skipped + " unsupported or unsafe file(s)." : "."));
@@ -453,6 +456,11 @@ function App() {
     const file = { name: cleanName, path: "ui/" + cleanName, kind: cleanName.endsWith(".json") ? "JSON" : "File", content: "{\n  \n}" };
     setFiles((previous) => [...previous, file]);
     setActiveFile(file.path);
+    setUndoStack([]);
+    setRedoStack([]);
+    lastHistoryAtRef.current = 0;
+    setSelectedElementPath("root_panel");
+    setSelectedElementPaths(["root_panel"]);
     setNotice("Created " + cleanName);
   }
 
