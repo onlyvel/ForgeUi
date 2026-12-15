@@ -46,6 +46,43 @@ const starterFiles: ProjectFile[] = [
 }` },
 ];
 
+
+const TEXTURE_DB_NAME = "forgeui-assets";
+const TEXTURE_STORE_NAME = "textures";
+
+function openTextureDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(TEXTURE_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains(TEXTURE_STORE_NAME)) database.createObjectStore(TEXTURE_STORE_NAME);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Could not open texture storage."));
+  });
+}
+
+async function readStoredTextures(): Promise<Record<string, string>> {
+  const database = await openTextureDatabase();
+  return new Promise((resolve, reject) => {
+    const request = database.transaction(TEXTURE_STORE_NAME, "readonly").objectStore(TEXTURE_STORE_NAME).get("all");
+    request.onsuccess = () => resolve(request.result && typeof request.result === "object" ? request.result as Record<string, string> : {});
+    request.onerror = () => reject(request.error ?? new Error("Could not read texture storage."));
+    request.onsuccess = () => { database.close(); resolve(request.result && typeof request.result === "object" ? request.result as Record<string, string> : {}); };
+  });
+}
+
+async function writeStoredTextures(assets: Record<string, string>): Promise<void> {
+  const database = await openTextureDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(TEXTURE_STORE_NAME, "readwrite");
+    transaction.objectStore(TEXTURE_STORE_NAME).put(assets, "all");
+    transaction.oncomplete = () => { database.close(); resolve(); };
+    transaction.onerror = () => { database.close(); reject(transaction.error ?? new Error("Could not save texture storage.")); };
+    transaction.onabort = () => { database.close(); reject(transaction.error ?? new Error("Texture storage transaction was cancelled.")); };
+  });
+}
+
 function Icon({ children }: { children: string }) {
   return <span className="ui-icon" aria-hidden="true">{children}</span>;
 }
@@ -83,6 +120,7 @@ function App() {
   const [activeFile, setActiveFile] = useState(starterFiles[0].path);
   const [files, setFiles] = useState(starterFiles);
   const [textureAssets, setTextureAssets] = useState<Record<string, string>>({});
+  const [textureStorageReady, setTextureStorageReady] = useState(false);
   const [showAssets, setShowAssets] = useState(false);
   const [assetFilter, setAssetFilter] = useState("");
   const [selectedElementPath, setSelectedElementPath] = useState("root_panel.controls.0.my_label");
@@ -126,6 +164,28 @@ function App() {
     observer.observe(canvas);
     return () => observer.disconnect();
   }, [previewResolution.width, previewResolution.height, previewFocus, mobilePanel, showPreview]);
+
+  useEffect(() => {
+    let cancelled = false;
+    readStoredTextures().then((assets) => {
+      if (!cancelled) setTextureAssets(assets);
+    }).catch(() => {
+      if (!cancelled) setNotice("Texture storage could not be restored. You can re-import your project ZIP.");
+    }).finally(() => {
+      if (!cancelled) setTextureStorageReady(true);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!textureStorageReady) return;
+    const handle = window.setTimeout(() => {
+      writeStoredTextures(textureAssets).then(() => {
+        setNotice((current) => current.includes("Texture storage") ? "Texture assets restored and saved locally." : current);
+      }).catch(() => setNotice("Texture storage is full or unavailable. Export a source ZIP to keep a backup."));
+    }, 500);
+    return () => window.clearTimeout(handle);
+  }, [textureAssets, textureStorageReady]);
 
   useEffect(() => {
     try {
@@ -660,6 +720,14 @@ function App() {
         if (seenPaths.has(path)) throw new Error("Duplicate source path: " + path);
         seenPaths.add(path);
         zip.file(path, file.content);
+      }
+      for (const [assetPath, dataUrl] of Object.entries(textureAssets)) {
+        const path = assetPath.replace(/\\\\/g, "/").replace(/^\\/+/, "");
+        const match = /^data:image\\/(png|jpeg|webp);base64,([a-zA-Z0-9+/=]+)$/.exec(dataUrl);
+        if (!match) throw new Error("Unsupported texture data for " + assetPath);
+        if (seenPaths.has(path)) throw new Error("Texture path conflicts with a project file: " + path);
+        seenPaths.add(path);
+        zip.file(path, match[2], { base64: true });
       }
       const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
       const url = URL.createObjectURL(blob);
