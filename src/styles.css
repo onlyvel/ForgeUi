@@ -438,6 +438,8 @@ button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
   color:#dce8d3;
   cursor:pointer;
 }
+.plain-sim-panel:active,.plain-sim-label:active,.plain-sim-button:active,.plain-sim-image:active{cursor:grabbing!important}
+.plain-sim-panel,.plain-sim-label,.plain-sim-button,.plain-sim-image{user-select:none;-webkit-user-select:none}
 .plain-sim-image span{font-size:20px}
 .plain-sim-image small{max-width:100px;overflow:hidden;text-overflow:ellipsis;font:8px "IBM Plex Mono",monospace}
 .plain-sim-panel.sim-selected,
