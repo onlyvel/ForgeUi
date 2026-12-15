@@ -337,7 +337,7 @@ function App() {
         return;
       }
 
-      if (modifier && event.shiftKey && event.key.toLowerCase() === "f" && !editingText) {
+      if (modifier && event.shiftKey && event.key.toLowerCase() === "f" && (!target || (target.tagName !== "INPUT" && target.tagName !== "SELECT"))) {
         event.preventDefault();
         if (!currentFile.name.endsWith(".json")) {
           setNotice("Format JSON is only available for JSON files.");
