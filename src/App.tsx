@@ -651,22 +651,6 @@ function collectUiTreeElements(content: string): UiTreeElement[] {
   }
 }
 
-function getLabelAnchorStyle(anchor: unknown): Record<string, string> {
-  const positions: Record<string, Record<string, string>> = {
-    top_left: { left: "8%", top: "8%", transform: "none", textAlign: "left" },
-    top_middle: { left: "50%", top: "8%", transform: "translateX(-50%)", textAlign: "center" },
-    top_right: { right: "8%", top: "8%", transform: "none", textAlign: "right" },
-    left_middle: { left: "8%", top: "50%", transform: "translateY(-50%)", textAlign: "left" },
-    center: { left: "50%", top: "50%", transform: "translate(-50%, -50%)", textAlign: "center" },
-    right_middle: { right: "8%", top: "50%", transform: "translateY(-50%)", textAlign: "right" },
-    bottom_left: { left: "8%", bottom: "18%", transform: "none", textAlign: "left" },
-    bottom_middle: { left: "50%", bottom: "18%", transform: "translateX(-50%)", textAlign: "center" },
-    bottom_right: { right: "8%", bottom: "18%", transform: "none", textAlign: "right" },
-  };
-  const key = typeof anchor === "string" ? anchor : "center";
-  return { left: "auto", right: "auto", top: "auto", bottom: "auto", ... (positions[key] ?? positions.center) };
-}
-
 
 function Anvil() {
   return <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 10h34l-4 9H12L7 10Z" /><path d="M13 22h22l-4 8H17l-4-8Z" /><path d="M19 33h10l-2 6h-6l-2-6Z" /></svg>;
