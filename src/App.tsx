@@ -63,20 +63,43 @@ function openTextureDatabase(): Promise<IDBDatabase> {
   });
 }
 
-async function readStoredTextures(): Promise<Record<string, string>> {
+async function readStoredTextures(projectId: string): Promise<Record<string, string>> {
   const database = await openTextureDatabase();
   return new Promise((resolve, reject) => {
-    const request = database.transaction(TEXTURE_STORE_NAME, "readonly").objectStore(TEXTURE_STORE_NAME).get("all");
-    request.onerror = () => reject(request.error ?? new Error("Could not read texture storage."));
-    request.onsuccess = () => { database.close(); resolve(request.result && typeof request.result === "object" ? request.result as Record<string, string> : {}); };
+    const transaction = database.transaction(TEXTURE_STORE_NAME, "readonly");
+    const store = transaction.objectStore(TEXTURE_STORE_NAME);
+    const request = store.get(projectId);
+    request.onerror = () => { database.close(); reject(request.error ?? new Error("Could not read texture storage.")); };
+    request.onsuccess = () => {
+      if (request.result && typeof request.result === "object") {
+        database.close();
+        resolve(request.result as Record<string, string>);
+        return;
+      }
+      const legacyRequest = store.get("all");
+      legacyRequest.onerror = () => { database.close(); reject(legacyRequest.error ?? new Error("Could not read legacy texture storage.")); };
+      legacyRequest.onsuccess = () => {
+        const legacy = legacyRequest.result && typeof legacyRequest.result === "object" ? legacyRequest.result as Record<string, string> : {};
+        if (!Object.keys(legacy).length) {
+          database.close();
+          resolve({});
+          return;
+        }
+        const migration = database.transaction(TEXTURE_STORE_NAME, "readwrite");
+        migration.objectStore(TEXTURE_STORE_NAME).put(legacy, projectId);
+        migration.objectStore(TEXTURE_STORE_NAME).delete("all");
+        migration.oncomplete = () => { database.close(); resolve(legacy); };
+        migration.onerror = () => { database.close(); reject(migration.error ?? new Error("Could not migrate texture storage.")); };
+      };
+    };
   });
 }
 
-async function writeStoredTextures(assets: Record<string, string>): Promise<void> {
+async function writeStoredTextures(projectId: string, assets: Record<string, string>): Promise<void> {
   const database = await openTextureDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(TEXTURE_STORE_NAME, "readwrite");
-    transaction.objectStore(TEXTURE_STORE_NAME).put(assets, "all");
+    transaction.objectStore(TEXTURE_STORE_NAME).put(assets, projectId);
     transaction.oncomplete = () => { database.close(); resolve(); };
     transaction.onerror = () => { database.close(); reject(transaction.error ?? new Error("Could not save texture storage.")); };
     transaction.onabort = () => { database.close(); reject(transaction.error ?? new Error("Texture storage transaction was cancelled.")); };
@@ -433,7 +456,8 @@ function App() {
 
   useEffect(() => {
     let cancelled = false;
-    readStoredTextures().then((assets) => {
+    setTextureStorageReady(false);
+    readStoredTextures(activeProjectId).then((assets) => {
       if (!cancelled) setTextureAssets(assets);
     }).catch(() => {
       if (!cancelled) setNotice("Texture storage could not be restored. You can re-import your project ZIP.");
@@ -441,17 +465,17 @@ function App() {
       if (!cancelled) setTextureStorageReady(true);
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [activeProjectId]);
 
   useEffect(() => {
     if (!textureStorageReady) return;
     const handle = window.setTimeout(() => {
-      writeStoredTextures(textureAssets).then(() => {
+      writeStoredTextures(activeProjectId, textureAssets).then(() => {
         setNotice((current) => current.includes("Texture storage") ? "Texture assets restored and saved locally." : current);
       }).catch(() => setNotice("Texture storage is full or unavailable. Export a source ZIP to keep a backup."));
     }, 500);
     return () => window.clearTimeout(handle);
-  }, [textureAssets, textureStorageReady]);
+  }, [textureAssets, textureStorageReady, activeProjectId]);
 
   useEffect(() => {
     try {
@@ -1296,6 +1320,8 @@ function App() {
     setProjectName(name);
     setFiles(next.files);
     setActiveFile(next.activeFile);
+    setTextureAssets({});
+    setTextureStorageReady(false);
     setSelectedElementPath("root_panel");
     setSelectedElementPaths(["root_panel"]);
     setUndoStack([]);
@@ -1309,6 +1335,8 @@ function App() {
     setProjectName(project.name);
     setFiles(project.files);
     setActiveFile(project.files.some((file) => file.path === project.activeFile) ? project.activeFile : project.files[0].path);
+    setTextureAssets({});
+    setTextureStorageReady(false);
     setSelectedElementPath("root_panel");
     setSelectedElementPaths(["root_panel"]);
     setUndoStack([]);
