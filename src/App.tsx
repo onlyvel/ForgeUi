@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import JSZip from "jszip";
 
 type ProjectFile = { name: string; path: string; kind: string; content: string };
 
@@ -241,6 +242,59 @@ function App() {
     setNotice("Created " + cleanName);
   }
 
+  async function downloadMcpack() {
+    try {
+      const zip = new JSZip();
+      const seenPaths = new Set<string>();
+      let manifestFound = false;
+
+      for (const file of files) {
+        const path = file.path.replace(/\\\\/g, "/").replace(/^\\/+/, "");
+        const segments = path.split("/");
+        if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) {
+          throw new Error("Invalid file path: " + file.path);
+        }
+        if (seenPaths.has(path)) throw new Error("Duplicate file path: " + path);
+        seenPaths.add(path);
+
+        let fileContent = file.content;
+        if (path === "manifest.json") {
+          manifestFound = true;
+          const manifest: unknown = JSON.parse(file.content);
+          if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+            throw new Error("manifest.json must contain a JSON object.");
+          }
+          const record = manifest as Record<string, unknown>;
+          const header = record.header && typeof record.header === "object" ? record.header as Record<string, unknown> : null;
+          const modules = Array.isArray(record.modules) ? record.modules : [];
+          if (!header || !modules.length) throw new Error("manifest.json needs a header and at least one module.");
+          if (header.uuid === "00000000-0000-4000-8000-000000000001") header.uuid = crypto.randomUUID();
+          if (typeof header.name !== "string" || !header.name.trim()) header.name = projectName || "ForgeUi Resource Pack";
+          record.modules = modules.map((module) => {
+            if (!module || typeof module !== "object" || Array.isArray(module)) return module;
+            const entry = { ...(module as Record<string, unknown>) };
+            if (entry.uuid === "00000000-0000-4000-8000-000000000002") entry.uuid = crypto.randomUUID();
+            return entry;
+          });
+          fileContent = JSON.stringify(record, null, 2);
+        }
+        zip.file(path, fileContent);
+      }
+
+      if (!manifestFound) throw new Error("Add a root manifest.json before exporting a .mcpack.");
+      const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = projectName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mcpack";
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice("Resource pack exported. Test it in Minecraft Bedrock to verify UI compatibility.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not export the resource pack.");
+    }
+  }
+
   function downloadProject() {
     const payload = files.map((file) => file.path + "\n" + file.content).join("\n\n");
     const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
@@ -276,7 +330,7 @@ function App() {
             <span className="save-state"><i /> {saveState}</span>
             <button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
             <button className="topbar-button" onClick={() => { try { localStorage.setItem("forgeui.workspace.v1", JSON.stringify({ files, projectName })); setSaveState("SAVED LOCALLY"); setNotice("Workspace saved to this browser."); } catch { setSaveState("SAVE FAILED"); } }}>Save</button>
-            <button className="export-button" onClick={downloadProject}><Icon>↓</Icon> Export source</button>
+            <button className="topbar-button" onClick={downloadProject}>Source</button><button className="export-button" onClick={() => void downloadMcpack()}><Icon>↓</Icon> Export .mcpack</button>
           </div>
         </header>
 
