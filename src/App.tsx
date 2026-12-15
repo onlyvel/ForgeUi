@@ -1017,9 +1017,18 @@ function App() {
                   <span>{Object.keys(textureAssets).length} assets</span>
                   <input ref={textureFileInputRef} className="hidden-file-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={importTextureFile} />
                 </div>
+                <div className="texture-analyzer">
+                  <div className="texture-analyzer-stats">
+                    <button className={assetFilterMode === "all" ? "active" : ""} onClick={() => setAssetFilterMode("all")}><strong>{Object.keys(textureAssets).length}</strong><span>All assets</span></button>
+                    <button className={assetFilterMode === "used" ? "active" : ""} onClick={() => setAssetFilterMode("used")}><strong>{Object.keys(textureAssets).filter((path) => (textureUsage.assetUsage[path] ?? 0) > 0).length}</strong><span>Used</span></button>
+                    <button className={assetFilterMode === "unused" ? "active" : ""} onClick={() => setAssetFilterMode("unused")}><strong>{textureUsage.unused.length}</strong><span>Unused</span></button>
+                    <div className={textureUsage.broken.length ? "texture-broken-count has-issues" : "texture-broken-count"}><strong>{textureUsage.broken.length}</strong><span>Broken refs</span></div>
+                  </div>
+                  {textureUsage.broken.length > 0 && <div className="texture-broken-list"><strong>Missing or ambiguous texture references</strong>{textureUsage.broken.slice(0, 5).map((item, index) => <div key={item.path + index}><code>{item.path}</code><small>{item.file} | {item.reason}</small></div>)}</div>}
+                </div>
                 <div className="asset-editor-layout">
                   <div className="asset-grid">
-                    {Object.entries(textureAssets).filter(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase())).map(([path, source]) => {
+                    {filteredTextureEntries.map(([path, source]) => {
                       const basename = path.split("/").pop() || path;
                       const isAssigned = typeof selectedNode?.texture === "string" && (selectedNode.texture === path || selectedNode.texture.split("/").pop() === basename);
                       return <article className={selectedAssetPath === path ? "asset-card selected" : "asset-card"} key={path}>
