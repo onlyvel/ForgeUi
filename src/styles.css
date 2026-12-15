@@ -1392,3 +1392,13 @@ body{
  .export-center-foot{padding:13px 15px;align-items:flex-start;flex-direction:column}
  .export-center-foot>div{width:100%;justify-content:flex-end}
 }
+
+
+/* Import Center */
+.import-center-dialog{width:min(680px,calc(100vw - 28px));max-height:88vh;overflow:auto}
+.import-archive-name{display:grid;gap:6px;padding:16px 24px 4px}
+.import-archive-name span{color:#9299a1;font:700 8px var(--font-code);letter-spacing:.7px}
+.import-archive-name strong{color:#f0efed;font:650 12px var(--font-ui);overflow-wrap:anywhere}
+@media(max-width:600px){
+ .import-archive-name{padding:14px 15px 4px}
+}
