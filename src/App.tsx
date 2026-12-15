@@ -122,6 +122,7 @@ function App() {
   const [textureStorageReady, setTextureStorageReady] = useState(false);
   const [showAssets, setShowAssets] = useState(false);
   const [assetFilter, setAssetFilter] = useState("");
+  const [assetFilterMode, setAssetFilterMode] = useState("all");
   const [selectedAssetPath, setSelectedAssetPath] = useState("");
   const [assetDimensions, setAssetDimensions] = useState("Loading image dimensions…");
   const [selectedElementPath, setSelectedElementPath] = useState("root_panel.controls.0.my_label");
@@ -218,6 +219,8 @@ function App() {
   }, [files, projectName]);
 
   const currentFile = files.find((file) => file.path === activeFile) ?? files[0];
+  const textureUsage = useMemo(() => analyzeTextureUsage(files, textureAssets), [files, textureAssets]);
+  const filteredTextureEntries = Object.entries(textureAssets).filter(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase()) && (assetFilterMode === "all" || (assetFilterMode === "unused" ? (textureUsage.assetUsage[path] ?? 0) === 0 : (textureUsage.assetUsage[path] ?? 0) > 0)));
   const lineCount = currentFile.content.split("\n").length;
   const uiTreeElements = collectUiTreeElements(currentFile.content);
   const selectedTreeElement = uiTreeElements.find((element) => element.path === selectedElementPath) ?? uiTreeElements.find((element) => element.type === "label") ?? uiTreeElements[0];
@@ -1377,6 +1380,27 @@ function getMutableNodeAtPath(root: unknown, segments: string[]): unknown {
 
 type UiTreeElement = { name: string; type: string; path: string; depth: number; labelIndex: number | null };
 
+function analyzeTextureUsage(files: ProjectFile[], assets: Record<string, string>) {
+  const assetPaths = Object.keys(assets);
+  const byName = new Map<string, string[]>();
+  for (const path of assetPaths) { const name = path.split("/").pop()?.toLowerCase() ?? path.toLowerCase(); byName.set(name, [...(byName.get(name) ?? []), path]); }
+  const assetUsage: Record<string, number> = Object.fromEntries(assetPaths.map((path) => [path, 0]));
+  const broken: { path: string; file: string; reason: string }[] = [];
+  const visit = (value: unknown, filePath: string): void => {
+    if (Array.isArray(value)) { value.forEach((item) => visit(item, filePath)); return; }
+    if (!value || typeof value !== "object") return;
+    const record = value as Record<string, unknown>;
+    if (typeof record.texture === "string" && record.texture.trim()) {
+      const reference = record.texture.trim();
+      if (Object.prototype.hasOwnProperty.call(assets, reference)) assetUsage[reference] = (assetUsage[reference] ?? 0) + 1;
+      else { const name = reference.split("/").pop()?.toLowerCase() ?? reference.toLowerCase(); const matches = byName.get(name) ?? []; if (matches.length === 1) assetUsage[matches[0]] = (assetUsage[matches[0]] ?? 0) + 1; else broken.push({ path: reference, file: filePath, reason: matches.length ? "Ambiguous filename" : "Asset not found" }); }
+    }
+    Object.values(record).forEach((child) => visit(child, filePath));
+  };
+  files.filter((file) => file.path.toLowerCase().endsWith(".json")).forEach((file) => { try { visit(JSON.parse(file.content), file.path); } catch { /* malformed JSON is handled by validation */ } });
+  const unused = assetPaths.filter((path) => (assetUsage[path] ?? 0) === 0);
+  return { assetUsage, unused, broken };
+}
 function collectUiTreeElements(content: string): UiTreeElement[] {
   try {
     const parsed: unknown = JSON.parse(content);
