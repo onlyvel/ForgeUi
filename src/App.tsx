@@ -122,6 +122,8 @@ function App() {
   const [textureStorageReady, setTextureStorageReady] = useState(false);
   const [showAssets, setShowAssets] = useState(false);
   const [assetFilter, setAssetFilter] = useState("");
+  const [selectedAssetPath, setSelectedAssetPath] = useState("");
+  const [assetDimensions, setAssetDimensions] = useState("Loading image dimensions…");
   const [selectedElementPath, setSelectedElementPath] = useState("root_panel.controls.0.my_label");
   const [selectedElementPaths, setSelectedElementPaths] = useState<string[]>(["root_panel.controls.0.my_label"]);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
@@ -140,6 +142,7 @@ function App() {
   const [redoStack, setRedoStack] = useState<string[]>([]);
   const lastHistoryAtRef = useRef(0);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  const textureFileInputRef = useRef<HTMLInputElement | null>(null);
   const previewCanvasRef = useRef<HTMLDivElement | null>(null);
   const [previewScale, setPreviewScale] = useState(1);
   const previewResolution = viewportPreset === "16:10"
@@ -624,6 +627,34 @@ function App() {
     }
   }
 
+  async function importTextureFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/^image\\/(png|jpeg|webp)$/.test(file.type)) {
+      setNotice("Choose a PNG, JPG, or WebP image.");
+      return;
+    }
+    if (file.size > 2_000_000) {
+      setNotice("Texture files must be 2 MB or smaller.");
+      return;
+    }
+    const path = selectedAssetPath || "textures/" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setNotice("Could not read this texture image.");
+        return;
+      }
+      setTextureAssets((previous) => ({ ...previous, [path]: reader.result as string }));
+      setSelectedAssetPath(path);
+      setAssetDimensions("Image loaded. Select the preview to inspect its dimensions.");
+      setNotice((current) => current.includes("storage") ? current : "Texture updated: " + path);
+    };
+    reader.onerror = () => setNotice("Could not read this texture image.");
+    reader.readAsDataURL(file);
+  }
+
   function addFile() {
     const name = window.prompt("New file name", "new_screen.json");
     if (!name) return;
@@ -969,35 +1000,52 @@ function App() {
                 </div>
                 <div className="asset-toolbar">
                   <input value={assetFilter} onChange={(event) => setAssetFilter(event.target.value)} placeholder="Search texture paths..." aria-label="Search texture assets" />
-                  <button onClick={() => importInputRef.current?.click()}>＋ Import ZIP</button>
+                  <button onClick={() => { setSelectedAssetPath(""); textureFileInputRef.current?.click(); }}>＋ Add image</button>
+                  <button onClick={() => importInputRef.current?.click()}>Import ZIP</button>
                   <span>{Object.keys(textureAssets).length} assets</span>
+                  <input ref={textureFileInputRef} className="hidden-file-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={importTextureFile} />
                 </div>
-                <div className="asset-grid">
-                  {Object.entries(textureAssets).filter(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase())).map(([path, source]) => {
-                    const basename = path.split("/").pop() || path;
-                    const isAssigned = typeof selectedNode?.texture === "string" && (selectedNode.texture === path || selectedNode.texture.split("/").pop() === basename);
-                    return <article className="asset-card" key={path}>
-                      <div className="asset-thumb"><img src={source} alt={basename} /></div>
-                      <div className="asset-card-copy"><strong title={basename}>{basename}</strong><small title={path}>{path}</small></div>
-                      <button className="asset-assign" onClick={() => {
-                        if (selectedTreeElement?.type !== "image") {
-                          setNotice("Select an image element in the Inspector before assigning a texture.");
-                          return;
-                        }
-                        updateSelectedProperty("texture", path);
-                        setShowAssets(false);
-                        setNotice("Assigned " + basename + " to " + selectedTreeElement.name + ".");
-                      }} disabled={selectedTreeElement?.type !== "image"}>{isAssigned ? "Assigned" : "Use texture"}</button>
-                      <button className="asset-remove" title={"Remove " + basename} onClick={() => {
-                        setTextureAssets((previous) => { const next = { ...previous }; delete next[path]; return next; });
-                        setNotice("Removed texture asset " + basename + ".");
-                      }}>×</button>
-                    </article>;
-                  })}
-                  {!Object.keys(textureAssets).length && <div className="asset-empty"><span>▧</span><strong>No texture assets yet</strong><p>Import a project ZIP containing PNG, JPG, or WebP images. Texture paths are preserved from the archive.</p></div>}
-                  {!!Object.keys(textureAssets).length && !Object.entries(textureAssets).some(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase())) && <div className="asset-empty"><strong>No matching textures</strong><p>Try a different filename or folder name.</p></div>}
+                <div className="asset-editor-layout">
+                  <div className="asset-grid">
+                    {Object.entries(textureAssets).filter(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase())).map(([path, source]) => {
+                      const basename = path.split("/").pop() || path;
+                      const isAssigned = typeof selectedNode?.texture === "string" && (selectedNode.texture === path || selectedNode.texture.split("/").pop() === basename);
+                      return <article className={selectedAssetPath === path ? "asset-card selected" : "asset-card"} key={path}>
+                        <button className="asset-card-select" onClick={() => { setSelectedAssetPath(path); setAssetDimensions("Loading image dimensions…"); }} aria-label={"Inspect " + basename}>
+                          <div className="asset-thumb"><img src={source} alt={basename} /></div>
+                          <div className="asset-card-copy"><strong title={basename}>{basename}</strong><small title={path}>{path}</small></div>
+                        </button>
+                        <button className="asset-assign" onClick={() => {
+                          if (selectedTreeElement?.type !== "image") {
+                            setNotice("Select an image element in the Inspector before assigning a texture.");
+                            return;
+                          }
+                          updateSelectedProperty("texture", path);
+                          setShowAssets(false);
+                          setNotice("Assigned " + basename + " to " + selectedTreeElement.name + ".");
+                        }} disabled={selectedTreeElement?.type !== "image"}>{isAssigned ? "Assigned" : "Use texture"}</button>
+                        <button className="asset-remove" title={"Remove " + basename} onClick={() => {
+                          setTextureAssets((previous) => { const next = { ...previous }; delete next[path]; return next; });
+                          if (selectedAssetPath === path) setSelectedAssetPath("");
+                          setNotice("Removed texture asset " + basename + ".");
+                        }}>×</button>
+                      </article>;
+                    })}
+                    {!Object.keys(textureAssets).length && <div className="asset-empty"><span>▧</span><strong>No texture assets yet</strong><p>Add an image directly or import a project ZIP containing PNG, JPG, or WebP images.</p></div>}
+                    {!!Object.keys(textureAssets).length && !Object.entries(textureAssets).some(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase())) && <div className="asset-empty"><strong>No matching textures</strong><p>Try a different filename or folder name.</p></div>}
+                  </div>
+                  <aside className="asset-detail">
+                    {selectedAssetPath && textureAssets[selectedAssetPath] ? <>
+                      <div className="asset-detail-preview"><img src={textureAssets[selectedAssetPath]} alt={selectedAssetPath.split("/").pop() || "Selected texture"} onLoad={(event) => setAssetDimensions(event.currentTarget.naturalWidth + " × " + event.currentTarget.naturalHeight + " px")} /></div>
+                      <span className="asset-detail-kicker">SELECTED TEXTURE</span>
+                      <strong title={selectedAssetPath}>{selectedAssetPath.split("/").pop()}</strong>
+                      <small title={selectedAssetPath}>{selectedAssetPath}</small>
+                      <div className="asset-detail-meta"><span>Dimensions</span><b>{assetDimensions}</b><span>Format</span><b>{selectedAssetPath.split(".").pop()?.toUpperCase() || "IMAGE"}</b><span>Approx. data size</span><b>{Math.round(textureAssets[selectedAssetPath].length * 0.75 / 1024)} KB</b></div>
+                      <button className="asset-detail-action" onClick={() => textureFileInputRef.current?.click()}>Replace image</button>
+                    </> : <div className="asset-detail-empty"><span>▧</span><strong>Select a texture</strong><p>Choose an asset to inspect its preview, dimensions, and file details.</p></div>}
+                  </aside>
                 </div>
-                <div className="template-dialog-foot"><span>SUPPORTED</span><p>PNG · JPG · WEBP. Imported images are held in this browser session and are not included in JSON source files.</p></div>
+                <div className="template-dialog-foot"><span>SUPPORTED</span><p>PNG · JPG · WEBP. Assets are stored locally in this browser and included in Source ZIP and .mcpack exports.</p></div>
               </section>
             </div>}
             {showTemplates && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowTemplates(false); }}>
