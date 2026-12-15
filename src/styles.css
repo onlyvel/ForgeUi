@@ -771,3 +771,23 @@ body{
 .editor-toolbar button:disabled{
   opacity:.35;cursor:not-allowed;border-color:#303237;color:#77797d;
 }
+
+
+.viewport-select{
+  min-width:132px;
+  max-width:176px;
+  height:28px;
+  padding:0 25px 0 9px;
+  border:1px solid #3b3e43;
+  border-radius:6px;
+  outline:none;
+  color:#e7e7e7;
+  background:#202226;
+  font:600 10px "IBM Plex Mono",monospace;
+  cursor:pointer;
+}
+.viewport-select:focus{border-color:#f16436;box-shadow:0 0 0 2px #f1643626}
+@media(max-width:650px){
+  .viewport-select{min-width:112px;max-width:130px;font-size:9px}
+  .preview-tools{flex-wrap:wrap;gap:5px}
+}
