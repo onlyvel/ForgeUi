@@ -354,9 +354,17 @@ function App() {
       const zip = new JSZip();
       const seenPaths = new Set<string>();
       let manifestFound = false;
+      const exportUiHints: string[] = [];
 
       for (const file of files) {
         const path = file.path.replace(/\\/g, "/").replace(/^\/+/, "");
+        if (path.toLowerCase().endsWith(".json")) {
+          const jsonData: unknown = JSON.parse(file.content);
+          if (jsonData && typeof jsonData === "object" && !Array.isArray(jsonData)
+            && "root_panel" in jsonData) {
+            exportUiHints.push(...validateUiDocument(jsonData).map((hint) => path + ": " + hint));
+          }
+        }
         const segments = path.split("/");
         if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) {
           throw new Error("Invalid file path: " + file.path);
@@ -396,7 +404,9 @@ function App() {
       anchor.download = projectName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mcpack";
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNotice("Resource pack exported. Test it in Minecraft Bedrock to verify UI compatibility.");
+      setNotice(exportUiHints.length
+        ? "Resource pack exported with " + exportUiHints.length + " UI structure hint(s). Review Validate UI, then test in Minecraft Bedrock."
+        : "Resource pack exported. Test it in Minecraft Bedrock to verify UI compatibility.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Could not export the resource pack.");
     }
