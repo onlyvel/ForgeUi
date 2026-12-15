@@ -505,9 +505,11 @@ function App() {
           continue;
         }
         if (supportedImage.test(path)) {
-          const imageSize = entry._data.uncompressedSize;
-          if (Object.keys(importedTextures).length >= 40 || imageSize > 2000000 || totalImageSize + imageSize > 8000000) { skipped++; continue; }
+          const imageSizeHint = 0;
+          if (Object.keys(importedTextures).length >= 40) { skipped++; continue; }
           const base64 = await entry.async("base64");
+          const imageSize = Math.floor(base64.length * 0.75);
+          if (imageSize > 2000000 || totalImageSize + imageSize > 8000000) { skipped++; continue; }
           const extension = path.split(".").pop()?.toLowerCase();
           const mime = extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "webp" ? "image/webp" : "image/png";
           importedTextures[path] = "data:" + mime + ";base64," + base64;
@@ -831,7 +833,7 @@ function App() {
                             selectElement(path, additive || multiSelectMode);
                             const item = uiTreeElements.find((element) => element.path === path);
                             if (item) setNotice("Selected " + item.name + " in preview.");
-                          }, (path, deltaX, deltaY) => moveElementBy(path, deltaX, deltaY), (path, deltaX, deltaY) => resizeElementBy(path, deltaX, deltaY), true)
+                          }, (path, deltaX, deltaY) => moveElementBy(path, deltaX, deltaY), (path, deltaX, deltaY) => resizeElementBy(path, deltaX, deltaY), true, textureAssets)
                         : <div className="plain-preview-empty">No root_panel found in this UI file.</div>;
                     })()}
                     </div>
