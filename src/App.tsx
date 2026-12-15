@@ -1806,7 +1806,7 @@ function App() {
                   <div className="workspace-project-info"><strong>{project.name}</strong><span>{project.files.length} files · Updated {new Date(project.updatedAt).toLocaleDateString()}</span><small>{project.files.some((file) => file.path === "manifest.json") ? "RESOURCE PACK" : "SOURCE PROJECT"}</small></div>
                   <div className="workspace-project-actions"><button onClick={() => switchWorkspaceProject(project)}>{project.id === activeProjectId ? "Current" : "Open"}</button><button title="Duplicate project" onClick={() => duplicateWorkspaceProject(project)}>⧉</button><button title="Rename project" onClick={() => renameWorkspaceProject(project)}>✎</button><button title="Delete project" onClick={() => deleteWorkspaceProject(project)}>×</button></div>
                 </article>)}</div>
-                <div className="workspace-manager-note">Project files are saved separately in this browser. Texture assets currently use a shared local library across projects. Export a Source ZIP for an independent backup.</div>
+                <div className="workspace-manager-note">Project files and texture libraries are stored separately for each project in this browser. Export a Source ZIP for an independent backup.</div>
               </section>
             </div>}
             {showImportCenter && importReport && <div className="template-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowImportCenter(false); }}>
