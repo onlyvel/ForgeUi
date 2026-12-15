@@ -56,6 +56,7 @@ function App() {
   const [activeFile, setActiveFile] = useState(starterFiles[0].path);
   const [files, setFiles] = useState(starterFiles);
   const [selectedElementPath, setSelectedElementPath] = useState("root_panel.controls.0.my_label");
+  const [selectedElementPaths, setSelectedElementPaths] = useState<string[]>(["root_panel.controls.0.my_label"]);
   const [projectName, setProjectName] = useState("My First UI");
   const [showPreview, setShowPreview] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
@@ -97,6 +98,8 @@ function App() {
   const uiTreeElements = collectUiTreeElements(currentFile.content);
   const selectedTreeElement = uiTreeElements.find((element) => element.path === selectedElementPath) ?? uiTreeElements.find((element) => element.type === "label") ?? uiTreeElements[0];
   const selectedNode = selectedTreeElement ? getNodeAtPath(currentFile.content, selectedTreeElement.path) : null;
+  const multiSelectionParent = selectedElementPaths.length > 1
+    && selectedElementPaths.every((path) => path.split(".controls.")[0] === selectedElementPaths[0].split(".controls.")[0]);
   const visibleFiles = files.filter((file) => (file.path + " " + file.kind).toLowerCase().includes(treeFilter.toLowerCase()));
   const isJson = currentFile.name.endsWith(".json");
   const validation = useMemo(() => {
@@ -108,6 +111,36 @@ function App() {
       return { label: "JSON issue", detail: error instanceof Error ? error.message : "Invalid JSON", ok: false };
     }
   }, [currentFile, isJson]);
+
+  function selectElement(path: string, additive = false) {
+    setSelectedElementPaths((previous) => {
+      if (!additive) return [path];
+      return previous.includes(path) ? previous.filter((item) => item !== path) : [...previous, path];
+    });
+    setSelectedElementPath(path);
+  }
+
+  function alignSelection(axis: "x" | "y") {
+    if (selectedElementPaths.length < 2 || !multiSelectionParent) return;
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      const nodes = selectedElementPaths.map((path) => getMutableNodeAtPath(parsed, path.split(".")));
+      if (nodes.some((node) => !node || typeof node !== "object" || Array.isArray(node))) return;
+      const first = nodes[0] as Record<string, unknown>;
+      const firstOffset = Array.isArray(first.offset) ? first.offset : [0, 0];
+      const target = Number.parseFloat(String(firstOffset[axis === "x" ? 0 : 1] ?? 0)) || 0;
+      nodes.forEach((node) => {
+        const record = node as Record<string, unknown>;
+        const offset = Array.isArray(record.offset) ? [...record.offset] : [0, 0];
+        offset[axis === "x" ? 0 : 1] = target;
+        record.offset = offset;
+      });
+      updateCurrentFile(JSON.stringify(parsed, null, 2));
+      setNotice("Aligned " + selectedElementPaths.length + " elements on " + axis.toUpperCase() + ".");
+    } catch {
+      setNotice("Fix the JSON syntax before aligning elements.");
+    }
+  }
 
   function updateCurrentFile(value: string) {
     setFiles((previous) => previous.map((file) => file.path === activeFile ? { ...file, content: value } : file));
@@ -472,7 +505,7 @@ function App() {
                   <div className="element-tree-heading"><span>UI HIERARCHY</span><span>{uiTreeElements.length}</span></div>
                   {uiTreeElements.length ? uiTreeElements.map((element) => (
                     <button key={element.path} className={element.path === selectedTreeElement?.path ? "element-tree-row selected" : "element-tree-row"} style={{ paddingLeft: 10 + element.depth * 12 }} onClick={() => {
-                      setSelectedElementPath(element.path);
+                      selectElement(element.path, false);
                       setNotice("Selected " + element.name + " from UI hierarchy.");
                     }}>
                       <span className={"element-type-icon type-" + element.type}>{element.type === "panel" ? "▣" : element.type === "label" ? "T" : element.type === "image" ? "▧" : element.type === "button" ? "▱" : "◇"}</span>
@@ -502,8 +535,8 @@ function App() {
                     {(() => {
                       const rootNode = getNodeAtPath(currentFile.content, "root_panel");
                       return rootNode
-                        ? renderPreviewNode(rootNode, "root_panel", selectedTreeElement?.path ?? "", (path) => {
-                            setSelectedElementPath(path);
+                        ? renderPreviewNode(rootNode, "root_panel", selectedTreeElement?.path ?? "", selectedElementPaths, (path, additive) => {
+                            selectElement(path, additive);
                             const item = uiTreeElements.find((element) => element.path === path);
                             if (item) setNotice("Selected " + item.name + " in preview.");
                           }, (path, deltaX, deltaY) => moveElementBy(path, deltaX, deltaY), (path, deltaX, deltaY) => resizeElementBy(path, deltaX, deltaY), true)
@@ -516,6 +549,15 @@ function App() {
               {showInspector && <aside className={"inspector-panel mobile-panel" + (mobilePanel === "inspector" ? " mobile-active" : "")}>
                 <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={() => addElementToJson("label")} title="Quick add label">＋ Label</button></div>
                 <div className="inspector-content">
+                  {selectedElementPaths.length > 1 && <>
+                    <div className="multi-selection-bar"><strong>{selectedElementPaths.length} ELEMENTS SELECTED</strong><span>{multiSelectionParent ? "Same parent" : "Different parents"}</span></div>
+                    <div className="multi-align-row">
+                      <button disabled={!multiSelectionParent} onClick={() => alignSelection("x")}>Align X</button>
+                      <button disabled={!multiSelectionParent} onClick={() => alignSelection("y")}>Align Y</button>
+                      <button onClick={() => { setSelectedElementPaths([selectedElementPath]); setNotice("Multi-selection cleared."); }}>Clear</button>
+                    </div>
+                    <p className="multi-selection-hint">Shift + tap/click to add elements. Alignment matches anchor offsets.</p>
+                  </>}
                   <div className="inspector-section-heading">ELEMENT SYSTEM</div>
                   <div className="element-create-grid">
                     {(["panel", "label", "image", "button"] as const).map((type) => <button key={type} onClick={() => addElementToJson(type)}>＋ {type}</button>)}
@@ -620,14 +662,16 @@ function renderPreviewNode(
   node: Record<string, unknown>,
   path: string,
   selectedPath: string,
-  onSelect: (path: string) => void,
+  selectedPaths: string[],
+  onSelect: (path: string, additive: boolean) => void,
   onDrag: (path: string, deltaX: number, deltaY: number) => void,
   onResize: (path: string, deltaX: number, deltaY: number) => void,
   isRoot = false
 ): ReactNode {
   const type = typeof node.type === "string" ? node.type.toLowerCase() : "unknown";
   const name = path.split(".").filter(Boolean).pop() ?? type;
-  const selected = path === selectedPath;
+  const selected = selectedPaths.includes(path);
+  const primarySelected = path === selectedPath;
   const children: ReactNode[] = [];
   const controls = node.controls;
 
@@ -635,12 +679,12 @@ function renderPreviewNode(
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return;
     const record = entry as Record<string, unknown>;
     if (typeof record.type === "string") {
-      children.push(renderPreviewNode(record, entryPath, selectedPath, onSelect, onDrag, onResize));
+      children.push(renderPreviewNode(record, entryPath, selectedPath, selectedPaths, onSelect, onDrag, onResize));
       return;
     }
     Object.entries(record).forEach(([key, value]) => {
       if (value && typeof value === "object" && !Array.isArray(value)) {
-        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPath, onSelect, onDrag, onResize));
+        children.push(renderPreviewNode(value as Record<string, unknown>, entryPath + "." + key, selectedPaths, selectedPath, onSelect, onDrag, onResize));
       }
     });
   };
@@ -655,13 +699,13 @@ function renderPreviewNode(
   }
 
   const style = getAnchoredElementStyle(node);
-  const select = () => onSelect(path);
+  const select = (additive = false) => onSelect(path, additive);
   const dragProps = {
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
       if (event.button !== 0) return;
       event.stopPropagation();
       event.currentTarget.setPointerCapture(event.pointerId);
-      select();
+      select(event.shiftKey);
     },
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
       event.stopPropagation();
@@ -672,7 +716,7 @@ function renderPreviewNode(
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     },
   };
-  const canResize = selected && Array.isArray(node.size) && node.size.length >= 2
+  const canResize = primarySelected && Array.isArray(node.size) && node.size.length >= 2
     && node.size.slice(0, 2).every((value) => typeof value === "number" || (typeof value === "string" && /^-?\\d+(\\.\\d+)?(px)?$/.test(value.trim())));
   const resizeHandle = canResize ? (
     <span
@@ -695,7 +739,7 @@ function renderPreviewNode(
   ) : null;
   if (type === "panel") {
     return (
-      <div key={path} className={selected ? "plain-sim-panel sim-selected" : "plain-sim-panel"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(); }} title={name}>
+      <div key={path} className={selected ? "plain-sim-panel sim-selected" : "plain-sim-panel"} style={{ ...style, touchAction: "none", cursor: "grab" }} {...dragProps} onClick={(event) => { event.stopPropagation(); select(event.shiftKey); }} title={name}>
         {children}
         {resizeHandle}
       </div>
