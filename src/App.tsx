@@ -121,11 +121,21 @@ function App() {
         return;
       }
       const root = parsed as Record<string, unknown>;
-      let panel = root.root_panel;
-      if (!panel || typeof panel !== "object" || Array.isArray(panel)) {
+      const rootPanel = root.root_panel;
+      if (!rootPanel || typeof rootPanel !== "object" || Array.isArray(rootPanel)) {
         setNotice("No root_panel found. Open a UI JSON file with root_panel first.");
         return;
       }
+
+      let targetPanelPath = "root_panel";
+      let panel = rootPanel;
+      const selectedPanel = getMutableNodeAtPath(parsed, selectedElementPath.split("."));
+      if (selectedPanel && typeof selectedPanel === "object" && !Array.isArray(selectedPanel)
+        && (selectedPanel as Record<string, unknown>).type === "panel") {
+        panel = selectedPanel;
+        targetPanelPath = selectedElementPath;
+      }
+
       const panelRecord = panel as Record<string, unknown>;
       if (!Array.isArray(panelRecord.controls)) panelRecord.controls = [];
       const controls = panelRecord.controls as unknown[];
@@ -148,9 +158,9 @@ function App() {
       controls.push({ [key]: defaults[type] });
       const nextContent = JSON.stringify(parsed, null, 2);
       updateCurrentFile(nextContent);
-      const newPath = "root_panel.controls." + (controls.length - 1) + "." + key;
+      const newPath = targetPanelPath + ".controls." + (controls.length - 1) + "." + key;
       setSelectedElementPath(newPath);
-      setNotice("Added " + key + ". Starter properties may need adapting to the target Bedrock UI schema.");
+      setNotice("Added " + key + " inside " + targetPanelPath.split(".").pop() + ". Properties may need adapting to the target Bedrock UI schema.");
     } catch {
       setNotice("Fix the JSON syntax before adding an element.");
     }
