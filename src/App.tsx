@@ -823,7 +823,7 @@ function validateUiDocument(parsed: unknown): string[] {
     if (typeof record.type === "string") {
       const type = record.type.toLowerCase();
       if (!["panel","label","image","button"].includes(type)) {
-        warnings.push(path + ": unknown preview control type '" + type + "'.");
+        warnings.push(path + ": control type '" + type + "' is not rendered by the preview yet.");
       }
       if (type === "label" && typeof record.text !== "string") {
         warnings.push(path + ": label is missing text.");
