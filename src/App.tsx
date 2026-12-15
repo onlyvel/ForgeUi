@@ -228,7 +228,7 @@ function App() {
               <div className="toolbar-right"><span className="notice-text">{notice}</span><button className="icon-button" onClick={addFile} title="Add file">＋</button></div>
             </div>
 
-            <div className="editor-layout">
+            <div className={showPreview ? "editor-layout" : "editor-layout preview-hidden"}>
               <aside className="file-panel">
                 <div className="panel-heading"><span>EXPLORER</span><button onClick={addFile} title="New file">＋</button></div>
                 <div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
@@ -255,20 +255,21 @@ function App() {
                 <div className="device-stage"><div className="game-screen" style={{ transform: "scale(" + zoom / 100 + ")" }}><div className="game-sky"><span className="sun" /><span className="cloud cloud-one" /><span className="cloud cloud-two" /><div className="block-hills" /></div><div className="game-hotbar"><span>◈</span><span>▣</span><span>▤</span><span>⌁</span><span>▧</span><span>◇</span><span>▦</span><span>◉</span><span>▣</span></div>{previewLabels.length > 0 ? previewLabels.map((label, index) => <button key={label.key + "-" + index} type="button" className={index === selectedElementIndex ? "preview-label selected" : "preview-label"} style={{ ...getLabelAnchorStyle(label.anchor_from), color: typeof label.color === "string" ? label.color : "#FFFFFF" }} onClick={() => { setSelectedElementIndex(index); setNotice("Selected " + label.key + " on canvas."); }} title={"Select " + label.key}>{typeof label.text === "string" ? label.text : label.key}</button>) : <div className="preview-empty">No label elements found</div>}</div></div>
                 <div className="preview-legend"><i /> Simulated Bedrock screen <span>•</span> Visual placeholder</div>
               </section>}
+              {showInspector && <aside className="inspector-panel">
+                <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={addLabelToJson} title="Add label">＋ Add label</button></div>
+                <div className="inspector-content"><label>Selected element</label><select className="selected-element" value={selectedElementIndex} onChange={(event) => setSelectedElementIndex(Number(event.target.value))}>{collectLabelElements(currentFile.content).map((label, index) => <option key={label.key + index} value={index}>{label.key}</option>)}</select>
+                  <label>Text content</label><input value={previewText} onChange={(event) => { setPreviewText(event.target.value); updateLabelInJson("text", event.target.value); }} />
+                  <label>Text color</label><div className="color-control"><input type="color" value={previewColor} onChange={(event) => { setPreviewColor(event.target.value); updateLabelInJson("color", event.target.value); }} /><span>{previewColor.toUpperCase()}</span></div>
+                  <div className="inspector-note">Edit the selected element. Changes are reflected in the JSON source and browser preview.</div>
+                </div>
+              </aside>}
             </div>
 
             <div className="bottom-dock">
               <div className="dock-left"><span className={validation.ok ? "dock-check" : "dock-error"}>{validation.ok ? "✓" : "!"}</span><strong>{validation.detail}</strong><span className="dock-divider" /><span>{files.length} project files</span></div>
               <div className="dock-right"><button onClick={() => setShowInspector((value) => !value)}>{showInspector ? "Hide inspector" : "Show inspector"}</button><span>CORE ENGINE PREVIEW</span></div>
             </div>
-            {showInspector && <aside className="inspector-panel">
-              <div className="inspector-title"><span>INSPECTOR</span><button className="inspector-add" onClick={addLabelToJson} title="Add label">＋ Add label</button></div>
-              <div className="inspector-content"><label>Selected element</label><select className="selected-element" value={selectedElementIndex} onChange={(event) => setSelectedElementIndex(Number(event.target.value))}>{collectLabelElements(currentFile.content).map((label, index) => <option key={label.key + index} value={index}>{label.key}</option>)}</select>
-                <label>Text content</label><input value={previewText} onChange={(event) => { setPreviewText(event.target.value); updateLabelInJson("text", event.target.value); }} />
-                <label>Text color</label><div className="color-control"><input type="color" value={previewColor} onChange={(event) => { setPreviewColor(event.target.value); updateLabelInJson("color", event.target.value); }} /><span>{previewColor.toUpperCase()}</span></div>
-                <div className="inspector-note">Add labels directly to hud_screen.json, then edit the selected element here. Preview is a browser simulation, not an in-game capture.</div>
-              </div>
-            </aside>}
+
           </>
         )}
       </main>
