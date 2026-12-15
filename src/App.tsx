@@ -639,6 +639,15 @@ function App() {
       setNotice("Texture files must be 2 MB or smaller.");
       return;
     }
+    const existingBytes = Object.values(textureAssets).reduce((total, source) => total + Math.floor(source.length * 0.75), 0);
+    if (!selectedAssetPath && Object.keys(textureAssets).length >= 40) {
+      setNotice("Texture library limit reached. Remove an asset before adding another.");
+      return;
+    }
+    if (existingBytes + file.size > 8_000_000 && !(selectedAssetPath && textureAssets[selectedAssetPath])) {
+      setNotice("Texture library is limited to 8 MB total. Remove an asset before adding another.");
+      return;
+    }
     const path = selectedAssetPath || "textures/" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const reader = new FileReader();
     reader.onload = () => {
