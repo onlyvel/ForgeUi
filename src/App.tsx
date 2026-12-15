@@ -1049,13 +1049,13 @@ function App() {
     }
     try {
       const archive = await JSZip.loadAsync(archiveFile);
-      const supported = /\\.(json|txt|js|ts|css|lang|md)$/i;
-      const supportedImage = /\\.(png|jpe?g|webp)$/i;
+      const supported = /\.(json|txt|js|ts|css|lang|md)$/i;
+      const supportedImage = /\.(png|jpe?g|webp)$/i;
       const paths: string[] = [];
       let files = 0, textures = 0, unsupported = 0, hasManifest = false, uiFiles = 0;
       for (const [archivePath, entry] of Object.entries(archive.files)) {
         if (entry.dir) continue;
-        const path = archivePath.replaceAll("\\\\", "/").replace(/^\\/+/, "");
+        const path = archivePath.replaceAll("\\", "/").replace(/^\/+/, "");
         const segments = path.split("/");
         if (!path || segments.some((segment) => !segment || segment === "." || segment === "..")) { unsupported++; continue; }
         if (supportedImage.test(path)) { textures++; paths.push(path); continue; }
@@ -1463,7 +1463,7 @@ function App() {
             </nav>
             <div className={(showPreview ? "editor-layout" : "editor-layout preview-hidden") + (previewFocus ? " preview-focus" : "")}>
               <aside className={"file-panel mobile-panel" + (mobilePanel === "explorer" ? " mobile-active" : "")}>
-                <div className="panel-heading"><span>EXPLORER</span><div className="explorer-heading-actions"><button onClick={() => setShowAssets(true)} title="Open texture asset manager">▧</button><button onClick={() => importInputRef.current?.click()} title="Import source ZIP">↑</button><button onClick={renameActiveFile} title="Rename or move active file">✎</button><button onClick={deleteActiveFile} title="Delete active file">−</button><button onClick={addFile} title="New file or nested path">＋</button></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={inspectProjectArchive} /></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={importProjectArchive} /></div>
+                <div className="panel-heading"><span>EXPLORER</span><div className="explorer-heading-actions"><button onClick={() => setShowAssets(true)} title="Open texture asset manager">▧</button><button onClick={() => importInputRef.current?.click()} title="Import source ZIP">↑</button><button onClick={renameActiveFile} title="Rename or move active file">✎</button><button onClick={deleteActiveFile} title="Delete active file">−</button><button onClick={addFile} title="New file or nested path">＋</button></div><input ref={importInputRef} className="hidden-file-input" type="file" accept=".zip,application/zip" onChange={inspectProjectArchive} /></div></div>
                 <div className="explorer-search"><span>⌕</span><input value={treeFilter} onChange={(event) => setTreeFilter(event.target.value)} placeholder="Filter files..." aria-label="Filter project files" /></div><div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
                   {[...new Set(files.map((file) => file.path.split("/").slice(0, -1).join("/")).filter(Boolean))].sort().map((folder) => <div key={folder} className="tree-folder"><Icon>⌄</Icon><span>{folder}</span></div>)}
                   {visibleFiles.map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => openProjectFile(file.path)} title={file.path}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon><span className="tree-file-name">{file.path}</span></button>)}
