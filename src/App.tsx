@@ -109,14 +109,23 @@ function App() {
     && selectedElementPaths.every((path) => parentOfElement(path) === parentOfElement(selectedElementPaths[0]));
   const visibleFiles = files.filter((file) => (file.path + " " + file.kind).toLowerCase().includes(treeFilter.toLowerCase()));
   const isJson = currentFile.name.endsWith(".json");
+  const isUiDocument = useMemo(() => {
+    if (!isJson) return false;
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      return !!parsed && typeof parsed === "object" && !Array.isArray(parsed) && "root_panel" in parsed;
+    } catch {
+      return false;
+    }
+  }, [currentFile, isJson]);
   const validation = useMemo(() => {
     if (!isJson) return { label: "Text file", detail: "No JSON validation needed", ok: true, warnings: [] as string[] };
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
-      const warnings = validateUiDocument(parsed);
+      const warnings = isUiDocument ? validateUiDocument(parsed) : [];
       return {
         label: warnings.length ? "JSON with hints" : "Valid JSON",
-        detail: warnings.length ? warnings.length + " structure hint(s)" : "Syntax and UI structure passed",
+        detail: warnings.length ? warnings.length + " structure hint(s)" : isUiDocument ? "Syntax and UI structure passed" : "JSON syntax passed",
         ok: true,
         warnings
       };
@@ -128,7 +137,7 @@ function App() {
         warnings: [] as string[]
       };
     }
-  }, [currentFile, isJson]);
+  }, [currentFile, isJson, isUiDocument]);
 
   function selectElement(path: string, additive = false) {
     const next = !additive ? [path] : selectedElementPaths.includes(path)
@@ -631,7 +640,7 @@ function App() {
 
               <section className={"code-panel mobile-panel" + (mobilePanel === "code" ? " mobile-active" : "")}>
                 <div className="tab-strip"><div className="file-tab"><span className="json-mark">{isJson ? "{}" : "·"}</span>{currentFile.name}<span className="tab-close">×</span></div><span className="tab-path">{currentFile.path}</span></div>
-                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={!validation.ok ? "validation invalid" : validation.warnings.length ? "validation warning" : "validation valid"}><i />{validation.label}</span><button onClick={() => setNotice(validation.warnings.length ? validation.warnings.join(" • ") : validation.ok ? "JSON syntax and basic UI structure checks passed." : validation.detail)}>Validate UI</button><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
+                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={!validation.ok ? "validation invalid" : validation.warnings.length ? "validation warning" : "validation valid"}><i />{validation.label}</span><button onClick={() => setNotice(validation.warnings.length ? validation.warnings.join(" • ") : validation.ok ? (isUiDocument ? "JSON syntax and basic UI structure checks passed." : "JSON syntax check passed. No root_panel UI screen was detected.") : validation.detail)}>{isUiDocument ? "Validate UI" : "Validate JSON"}</button><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
                 <div className="code-editor">
                   <div className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, index) => <span key={index}>{index + 1}</span>)}</div>
                   <textarea spellCheck={false} aria-label={"Code editor for " + currentFile.name} value={currentFile.content} onChange={(event) => updateCurrentFile(event.target.value)} />
