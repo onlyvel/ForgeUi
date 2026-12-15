@@ -699,3 +699,8 @@ body{
   background:#202226;color:#bfc1c3;font:600 10px var(--font-ui);
 }
 .selection-mode.active{border-color:#74432f;background:#332019;color:#ff9a75}
+
+
+.validation.warning{color:#e5b078}
+.validation.warning i{background:#e5a14f}
+.dock-warning{color:#e5a14f;font-weight:700}
