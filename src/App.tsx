@@ -1036,6 +1036,7 @@ function App() {
                           <div className="asset-thumb"><img src={source} alt={basename} /></div>
                           <div className="asset-card-copy"><strong title={basename}>{basename}</strong><small title={path}>{path}</small></div>
                         </button>
+                        <span className="asset-usage-count">{textureUsage.assetUsage[path] ?? 0} uses</span>
                         <button className="asset-assign" onClick={() => {
                           if (selectedTreeElement?.type !== "image") {
                             setNotice("Select an image element in the Inspector before assigning a texture.");
@@ -1053,7 +1054,7 @@ function App() {
                       </article>;
                     })}
                     {!Object.keys(textureAssets).length && <div className="asset-empty"><span>▧</span><strong>No texture assets yet</strong><p>Add an image directly or import a project ZIP containing PNG, JPG, or WebP images.</p></div>}
-                    {!!Object.keys(textureAssets).length && !Object.entries(textureAssets).some(([path]) => path.toLowerCase().includes(assetFilter.toLowerCase())) && <div className="asset-empty"><strong>No matching textures</strong><p>Try a different filename or folder name.</p></div>}
+                    {!!Object.keys(textureAssets).length && !filteredTextureEntries.length && <div className="asset-empty"><strong>No assets in this filter</strong><p>Change the usage filter or search for another texture path.</p></div>}
                   </div>
                   <aside className="asset-detail">
                     {selectedAssetPath && textureAssets[selectedAssetPath] ? <>
