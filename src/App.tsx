@@ -118,13 +118,11 @@ function App() {
   }, [currentFile, isJson]);
 
   function selectElement(path: string, additive = false) {
-    setSelectedElementPaths((previous) => {
-      const next = !additive ? [path] : previous.includes(path)
-        ? previous.filter((item) => item !== path)
-        : [...previous, path];
-      setSelectedElementPath(next[next.length - 1] ?? "root_panel");
-      return next;
-    });
+    const next = !additive ? [path] : selectedElementPaths.includes(path)
+      ? selectedElementPaths.filter((item) => item !== path)
+      : [...selectedElementPaths, path];
+    setSelectedElementPaths(next);
+    setSelectedElementPath(next[next.length - 1] ?? "root_panel");
   }
 
   function alignSelection(axis: "x" | "y") {
