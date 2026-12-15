@@ -926,6 +926,57 @@ function App() {
     }
   }
 
+  function reorderSelectedLayer(direction: -1 | 1) {
+    if (!selectedElementPath || selectedElementPath === "root_panel") return;
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      const segments = selectedElementPath.split(".");
+      const controlsIndex = segments.lastIndexOf("controls");
+      if (controlsIndex < 0 || controlsIndex + 1 >= segments.length) return;
+      const arrayPath = segments.slice(0, controlsIndex + 1);
+      const parent = getMutableNodeAtPath(parsed, arrayPath);
+      const itemIndex = Number(segments[controlsIndex + 1]);
+      if (!Array.isArray(parent) || !Number.isInteger(itemIndex)) return;
+      const nextIndex = itemIndex + direction;
+      if (nextIndex < 0 || nextIndex >= parent.length) {
+        setNotice(direction < 0 ? "This element is already at the back of its layer stack." : "This element is already at the front of its layer stack.");
+        return;
+      }
+      [parent[itemIndex], parent[nextIndex]] = [parent[nextIndex], parent[itemIndex]];
+      updateCurrentFile(JSON.stringify(parsed, null, 2));
+      const nextPath = segments.slice();
+      nextPath[controlsIndex + 1] = String(nextIndex);
+      const path = nextPath.join(".");
+      setSelectedElementPath(path);
+      setSelectedElementPaths([path]);
+      setNotice(direction < 0 ? "Sent element backward." : "Brought element forward.");
+    } catch {
+      setNotice("Fix the JSON syntax before changing layer order.");
+    }
+  }
+
+  function nudgeSelectedElement(deltaX: number, deltaY: number) {
+    if (!selectedElementPath || selectedElementPath === "root_panel") return;
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      const node = getMutableNodeAtPath(parsed, selectedElementPath.split("."));
+      if (!node || typeof node !== "object" || Array.isArray(node)) return;
+      const record = node as Record<string, unknown>;
+      const offset = Array.isArray(record.offset) ? record.offset : [0, 0];
+      const x = Number.parseFloat(String(offset[0] ?? 0)) || 0;
+      const y = Number.parseFloat(String(offset[1] ?? 0)) || 0;
+      const nextX = x + deltaX;
+      const nextY = y + deltaY;
+      record.offset = snapToGrid
+        ? [Math.round(nextX / 8) * 8, Math.round(nextY / 8) * 8]
+        : [Math.round(nextX * 100) / 100, Math.round(nextY * 100) / 100];
+      updateCurrentFile(JSON.stringify(parsed, null, 2));
+      setNotice("Moved element by " + deltaX + ", " + deltaY + " UI units.");
+    } catch {
+      setNotice("Fix the JSON syntax before positioning elements.");
+    }
+  }
+
   function moveElementBy(path: string, deltaX: number, deltaY: number) {
     if (!deltaX && !deltaY) return;
     try {
@@ -1749,6 +1800,13 @@ function App() {
                       <button onClick={() => removeOrDuplicateSelected("duplicate")}>Duplicate</button>
                       <button className="danger-action" onClick={() => removeOrDuplicateSelected("delete")}>Delete</button>
                     </div>
+                    <div className="layer-order-row">
+                      <span>LAYER ORDER</span>
+                      <div>
+                        <button onClick={() => reorderSelectedLayer(1)} title="Bring forward">↑ Forward</button>
+                        <button onClick={() => reorderSelectedLayer(-1)} title="Send backward">↓ Backward</button>
+                      </div>
+                    </div>
                     <div className="component-name-editor"><span>COMPONENT NAME</span><strong>{selectedTreeElement.name}</strong><button onClick={renameSelectedElement}>Rename</button></div>
                     <div className="inspector-section-heading">STYLE PRESETS <span>QUICK APPLY</span></div>
                     <div className="style-preset-grid">
@@ -1770,6 +1828,17 @@ function App() {
                       ] : []).map((preset) => <button key={preset.name} className="style-preset-button" onClick={() => applyStylePreset(preset)}><i style={{ background: preset.swatch }} /><span>{preset.name}</span><small>APPLY</small></button>)}
                     </div>
                     <div className="inspector-section-heading">PROPERTIES</div>
+                    <div className="position-nudge">
+                      <div><strong>PRECISE POSITION</strong><span>Move by UI units</span></div>
+                      <div className="nudge-step-row">
+                        {[1, 5, 10].map((step) => <button key={step} onClick={() => nudgeSelectedElement(step, 0)}>X +{step}</button>)}
+                        {[1, 5, 10].map((step) => <button key={"y"+step} onClick={() => nudgeSelectedElement(0, step)}>Y +{step}</button>)}
+                      </div>
+                      <div className="nudge-step-row">
+                        {[1, 5, 10].map((step) => <button key={"nx"+step} onClick={() => nudgeSelectedElement(-step, 0)}>X −{step}</button>)}
+                        {[1, 5, 10].map((step) => <button key={"ny"+step} onClick={() => nudgeSelectedElement(0, -step)}>Y −{step}</button>)}
+                      </div>
+                    </div>
                     <label>Element anchor</label><select className="selected-element" value={typeof selectedNode?.anchor_from === "string" ? selectedNode.anchor_from : "top_left"} onChange={(event) => updateSelectedProperty("anchor_from", event.target.value)}>{["top_left","top_middle","top_right","left_middle","center","right_middle","bottom_left","bottom_middle","bottom_right"].map((anchor) => <option key={anchor} value={anchor}>{anchor.replaceAll("_", " ")}</option>)}</select>
                     <label>Parent anchor</label><select className="selected-element" value={typeof selectedNode?.anchor_to === "string" ? selectedNode.anchor_to : "top_left"} onChange={(event) => updateSelectedProperty("anchor_to", event.target.value)}>{["top_left","top_middle","top_right","left_middle","center","right_middle","bottom_left","bottom_middle","bottom_right"].map((anchor) => <option key={anchor} value={anchor}>{anchor.replaceAll("_", " ")}</option>)}</select>
                     <label>Offset X</label><input type="number" value={Array.isArray(selectedNode?.offset) ? Number.parseFloat(String(selectedNode.offset[0] ?? 0)) || 0 : 0} onChange={(event) => updateSelectedProperty("offset", [Number(event.target.value), ...(Array.isArray(selectedNode?.offset) ? [selectedNode.offset[1] ?? 0] : [0])])} />
