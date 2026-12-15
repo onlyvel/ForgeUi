@@ -1201,3 +1201,24 @@ body{
   color:#efb18d;font:600 9px var(--font-ui);cursor:pointer;
 }
 .texture-clean-button:hover{border-color:#c07851;background:#39271f}
+
+
+/* JSON UI validation report */
+.validation-report{
+  display:flex;flex-direction:column;gap:8px;max-height:230px;overflow:auto;
+  padding:12px 15px;border-bottom:1px solid #383a3f;background:#191b1e;
+}
+.validation-report-head{display:flex;align-items:center;gap:10px}
+.validation-report-head strong{color:#eeeae5;font:650 11px var(--font-display)}
+.validation-report-head span{color:#96999d;font:9px var(--font-code)}
+.validation-report-head button{margin-left:auto;width:23px;height:23px;border:1px solid #3b3e43;border-radius:5px;background:#24262a;color:#bfc0c1}
+.validation-report-item{display:flex;align-items:flex-start;gap:9px;margin:0;padding:7px 9px;border:1px solid #45403a;border-radius:5px;background:#24211e}
+.validation-report-item>span{flex:0 0 55px;font:700 8px var(--font-code);letter-spacing:.5px;color:#e7a56f}
+.validation-report-item p{margin:0;color:#d7d1c9;font:10px/1.5 var(--font-ui);overflow-wrap:anywhere}
+.validation-report-item.error{border-color:#75413b;background:#2c1d1d}
+.validation-report-item.error>span{color:#f08b80}
+.validation-report-item.review{border-color:#66543a;background:#29251c}
+.validation-report-item.review>span{color:#e8c47d}
+.validation-report-clean{margin:0;padding:9px;color:#a8cba9;font:10px var(--font-ui)}
+.validation-report-note{margin:2px 0 0;color:#85898e;font:9px/1.5 var(--font-ui)}
+@media(max-width:650px){.validation-report{max-height:34dvh;padding:10px}.validation-report-item p{font-size:9px}}
