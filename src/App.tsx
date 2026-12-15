@@ -1,134 +1,206 @@
-const navigation = [
-  { label: "Overview", icon: "◫", active: true },
-  { label: "Projects", icon: "▧", active: false },
-  { label: "Templates", icon: "▦", active: false },
-  { label: "Components", icon: "◇", active: false },
+import { useMemo, useState } from "react";
+
+type ProjectFile = { name: string; path: string; kind: string; content: string };
+
+const starterFiles: ProjectFile[] = [
+  { name: "hud_screen.json", path: "ui/hud_screen.json", kind: "JSON UI", content: `{
+  "namespace": "forgeui",
+  "root_panel": {
+    "type": "panel",
+    "size": ["100%", "100%"],
+    "controls": [
+      {
+        "my_label": {
+          "type": "label",
+          "text": "Hello, Bedrock!",
+          "color": "#FFFFFF",
+          "anchor_from": "center",
+          "anchor_to": "center"
+        }
+      }
+    ]
+  }
+}` },
+  { name: "ui_defs.json", path: "ui/ui_defs.json", kind: "JSON", content: `{
+  "ui_defs": [
+    "ui/hud_screen.json"
+  ]
+}` },
+  { name: "manifest.json", path: "manifest.json", kind: "Manifest", content: `{
+  "format_version": 2,
+  "header": {
+    "name": "My ForgeUi Project",
+    "description": "A Minecraft Bedrock UI project",
+    "uuid": "00000000-0000-4000-8000-000000000001",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "00000000-0000-4000-8000-000000000002",
+      "version": [1, 0, 0]
+    }
+  ]
+}` },
 ];
 
-const setupItems = [
-  { title: "Project engine", detail: "Shared project model", status: "Planned" },
-  { title: "Visual workspace", detail: "Canvas and inspector", status: "Planned" },
-  { title: "Bedrock preview", detail: "Browser-based simulation", status: "Planned" },
+const starterMarkup = [
+  { tag: "Root Panel", type: "panel", detail: "Full-screen container" },
+  { tag: "Welcome Label", type: "label", detail: "Hello, Bedrock!" },
 ];
 
-function AnvilMark() {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M7 10h34l-4 9H12L7 10Z" />
-      <path d="M13 22h22l-4 8H17l-4-8Z" />
-      <path d="M19 33h10l-2 6h-6l-2-6Z" />
-    </svg>
-  );
+function Icon({ children }: { children: string }) {
+  return <span className="ui-icon" aria-hidden="true">{children}</span>;
 }
 
 function App() {
+  const [activeView, setActiveView] = useState("Workspace");
+  const [activeFile, setActiveFile] = useState(starterFiles[0].path);
+  const [files, setFiles] = useState(starterFiles);
+  const [selectedElement, setSelectedElement] = useState("Welcome Label");
+  const [projectName, setProjectName] = useState("My First UI");
+  const [showPreview, setShowPreview] = useState(true);
+  const [showInspector, setShowInspector] = useState(true);
+  const [notice, setNotice] = useState("All changes are local to this browser session.");
+  const [previewText, setPreviewText] = useState("Hello, Bedrock!");
+  const [previewColor, setPreviewColor] = useState("#FFFFFF");
+  const [zoom, setZoom] = useState(100);
+
+  const currentFile = files.find((file) => file.path === activeFile) ?? files[0];
+  const lineCount = currentFile.content.split("\n").length;
+  const isJson = currentFile.name.endsWith(".json");
+  const validation = useMemo(() => {
+    if (!isJson) return { label: "Text file", detail: "No JSON validation needed", ok: true };
+    try {
+      JSON.parse(currentFile.content);
+      return { label: "Valid JSON", detail: "Syntax check passed", ok: true };
+    } catch (error) {
+      return { label: "JSON issue", detail: error instanceof Error ? error.message : "Invalid JSON", ok: false };
+    }
+  }, [currentFile, isJson]);
+
+  function updateCurrentFile(value: string) {
+    setFiles((previous) => previous.map((file) => file.path === activeFile ? { ...file, content: value } : file));
+    setNotice("Unsaved changes in " + currentFile.name);
+  }
+
+  function addFile() {
+    const name = window.prompt("New file name", "new_screen.json");
+    if (!name) return;
+    const cleanName = name.trim().replace(/^\/+/, "");
+    if (!cleanName || files.some((file) => file.name === cleanName || file.path === "ui/" + cleanName)) {
+      setNotice("A file with that name already exists.");
+      return;
+    }
+    const file = { name: cleanName, path: "ui/" + cleanName, kind: cleanName.endsWith(".json") ? "JSON" : "File", content: "{\n  \n}" };
+    setFiles((previous) => [...previous, file]);
+    setActiveFile(file.path);
+    setNotice("Created " + cleanName);
+  }
+
+  function downloadProject() {
+    const payload = files.map((file) => file.path + "\n" + file.content).join("\n\n");
+    const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = projectName.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-source.txt";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setNotice("Source bundle downloaded. This is not an .mcpack build yet.");
+  }
+
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <a className="brand" href="/" aria-label="ForgeUi home">
-          <span className="brand-mark"><AnvilMark /></span>
-          <span className="brand-copy">
-            <strong>ForgeUi</strong>
-            <small>BEDROCK UI WORKSHOP</small>
-          </span>
-        </a>
-
-        <div className="sidebar-label">WORKSPACE</div>
-        <nav className="main-nav" aria-label="Main navigation">
-          {navigation.map((item) => (
-            <div className={item.active ? "nav-item active" : "nav-item"} key={item.label}>
-              <span className="nav-icon">{item.icon}</span>
-              <span>{item.label}</span>
-              {item.active && <span className="active-dot" />}
-            </div>
-          ))}
-        </nav>
-
-        <div className="sidebar-bottom">
-          <div className="sidebar-label">PROJECT STATUS</div>
-          <div className="status-card">
-            <span className="status-indicator" />
-            <div>
-              <strong>Foundation stage</strong>
-              <small>Application scaffold</small>
-            </div>
-          </div>
-          <div className="profile-row">
-            <div className="profile-avatar">F</div>
-            <div><strong>ForgeUi</strong><small>Local workspace</small></div>
-            <span className="profile-menu">···</span>
-          </div>
-        </div>
+    <div className="forge-app">
+      <aside className="rail">
+        <a className="rail-brand" href="/" aria-label="ForgeUi"><Anvil /></a>
+        <div className="rail-divider" />
+        {[
+          ["Workspace", "▦"], ["Projects", "▤"], ["Library", "◇"], ["Settings", "⚙"]
+        ].map(([label, icon]) => (
+          <button key={label} className={activeView === label ? "rail-button selected" : "rail-button"} onClick={() => { setActiveView(label); setNotice(label === "Workspace" ? "Editor workspace ready." : label + " section is part of the next build milestone."); }} title={label}>
+            <Icon>{icon}</Icon><span>{label}</span>
+          </button>
+        ))}
+        <div className="rail-spacer" />
+        <div className="rail-avatar">V</div>
       </aside>
 
-      <main className="main-area">
-        <header className="topbar">
-          <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>Overview</strong></div>
-          <div className="topbar-right">
-            <span className="version-tag">EARLY DEVELOPMENT</span>
-            <div className="topbar-avatar">F</div>
+      <main className="workbench">
+        <header className="workbench-topbar">
+          <div className="topbar-brand"><span className="mini-anvil"><Anvil /></span><strong>ForgeUi</strong><span className="topbar-slash">/</span><span className="topbar-project">Workspace</span></div>
+          <div className="topbar-actions">
+            <span className="save-state"><i /> LOCAL SESSION</span>
+            <button className="topbar-button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? "Hide preview" : "Show preview"}</button>
+            <button className="export-button" onClick={downloadProject}><Icon>↓</Icon> Export source</button>
           </div>
         </header>
 
-        <div className="page-content">
-          <section className="welcome-row">
-            <div>
-              <div className="eyebrow"><span /> THE WORKSHOP IS TAKING SHAPE</div>
-              <h1>Build something<br /><em>worth forging.</em></h1>
-              <p className="welcome-description">
-                A focused workspace for designing, editing, and preparing Minecraft Bedrock interfaces.
-              </p>
-            </div>
-            <div className="welcome-art" aria-hidden="true">
-              <div className="art-grid" />
-              <div className="art-anvil"><AnvilMark /></div>
-              <span className="art-caption">DESIGN · BUILD · SHIP</span>
-            </div>
+        {activeView !== "Workspace" ? (
+          <section className="empty-view">
+            <span className="section-kicker">FORGEUI WORKSHOP</span>
+            <h1>{activeView}</h1>
+            <p>This section is planned for a later milestone. The editor workspace is available now.</p>
+            <button className="primary-button" onClick={() => setActiveView("Workspace")}>Return to workspace</button>
           </section>
-
-          <section className="section-block">
-            <div className="section-heading">
-              <div><span className="section-kicker">GETTING STARTED</span><h2>Your workshop</h2></div>
-              <span className="muted-label">01 / FOUNDATION</span>
+        ) : (
+          <>
+            <div className="project-toolbar">
+              <div className="project-title-wrap"><span className="crumb-muted">PROJECT</span><input aria-label="Project name" value={projectName} onChange={(event) => setProjectName(event.target.value)} /><span className="project-badge">BEDROCK UI</span></div>
+              <div className="toolbar-right"><span className="notice-text">{notice}</span><button className="icon-button" onClick={addFile} title="Add file">＋</button></div>
             </div>
-            <div className="project-card">
-              <div className="project-icon">▧</div>
-              <div className="project-info">
-                <strong>Your first Bedrock UI project</strong>
-                <p>Project creation will be available when the core engine is ready.</p>
+
+            <div className="editor-layout">
+              <aside className="file-panel">
+                <div className="panel-heading"><span>EXPLORER</span><button onClick={addFile} title="New file">＋</button></div>
+                <div className="project-tree"><div className="tree-root"><Icon>⌄</Icon><span>{projectName || "Untitled project"}</span></div>
+                  <div className="tree-folder"><Icon>⌄</Icon><span>ui</span></div>
+                  {files.filter((file) => file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file active" : "tree-file"} onClick={() => setActiveFile(file.path)}><Icon>{file.name.endsWith(".json") ? "{}" : "·"}</Icon>{file.name}</button>)}
+                  {files.filter((file) => !file.path.startsWith("ui/")).map((file) => <button key={file.path} className={activeFile === file.path ? "tree-file root-file active" : "tree-file root-file"} onClick={() => setActiveFile(file.path)}><Icon>▧</Icon>{file.name}</button>)}
+                </div>
+                <div className="explorer-foot"><span className="tiny-status" /> {files.length} files in project</div>
+              </aside>
+
+              <section className="code-panel">
+                <div className="tab-strip"><div className="file-tab"><span className="json-mark">{isJson ? "{}" : "·"}</span>{currentFile.name}<span className="tab-close">×</span></div><span className="tab-path">{currentFile.path}</span></div>
+                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={validation.ok ? "validation valid" : "validation invalid"}><i />{validation.label}</span><button onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button></div></div>
+                <div className="code-editor">
+                  <div className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, index) => <span key={index}>{index + 1}</span>)}</div>
+                  <textarea spellCheck={false} aria-label={"Code editor for " + currentFile.name} value={currentFile.content} onChange={(event) => updateCurrentFile(event.target.value)} />
+                </div>
+                <div className="editor-statusbar"><span>{currentFile.name}</span><span>{lineCount} lines <b>·</b> UTF-8 <b>·</b> JSON</span></div>
+              </section>
+
+              {showPreview && <section className="preview-panel">
+                <div className="panel-heading"><span>PREVIEW</span><div className="preview-tools"><button onClick={() => setZoom((value) => Math.max(70, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(130, value + 10))}>＋</button></div></div>
+                <div className="preview-subtitle">BROWSER SIMULATION <span>NOT IN-GAME</span></div>
+                <div className="device-stage"><div className="game-screen" style={{ transform: "scale(" + zoom / 100 + ")" }}><div className="game-sky"><span className="sun" /><span className="cloud cloud-one" /><span className="cloud cloud-two" /><div className="block-hills" /></div><div className="game-hotbar"><span>◈</span><span>▣</span><span>▤</span><span>⌁</span><span>▧</span><span>◇</span><span>▦</span><span>◉</span><span>▣</span></div><div className="preview-label" style={{ color: previewColor }}>{previewText}</div></div></div>
+                <div className="preview-legend"><i /> Simulated Bedrock screen <span>•</span> Visual placeholder</div>
+              </section>}
+            </div>
+
+            <div className="bottom-dock">
+              <div className="dock-left"><span className={validation.ok ? "dock-check" : "dock-error"}>{validation.ok ? "✓" : "!"}</span><strong>{validation.detail}</strong><span className="dock-divider" /><span>{files.length} project files</span></div>
+              <div className="dock-right"><button onClick={() => setShowInspector((value) => !value)}>{showInspector ? "Hide inspector" : "Show inspector"}</button><span>CORE ENGINE PREVIEW</span></div>
+            </div>
+            {showInspector && <aside className="inspector-panel">
+              <div className="inspector-title"><span>INSPECTOR</span><span className="inspector-kind">LABEL</span></div>
+              <div className="inspector-content"><label>Selected element</label><button className="selected-element" onClick={() => setSelectedElement((value) => value === "Welcome Label" ? "Root Panel" : "Welcome Label")}>{selectedElement}<span>⌄</span></button>
+                <label>Text content</label><input value={previewText} onChange={(event) => setPreviewText(event.target.value)} />
+                <label>Text color</label><div className="color-control"><input type="color" value={previewColor} onChange={(event) => setPreviewColor(event.target.value)} /><span>{previewColor.toUpperCase()}</span></div>
+                <div className="inspector-note">Changes here update the visual simulation. They do not yet rewrite the selected JSON element.</div>
               </div>
-              <span className="coming-soon">COMING LATER</span>
-            </div>
-          </section>
-
-          <section className="section-block setup-section">
-            <div className="section-heading">
-              <div><span className="section-kicker">BUILD PROGRESS</span><h2>Core foundations</h2></div>
-              <span className="muted-label">0 OF 3 COMPLETE</span>
-            </div>
-            <div className="setup-grid">
-              {setupItems.map((item, index) => (
-                <article className="setup-card" key={item.title}>
-                  <div className="setup-card-top">
-                    <span className="step-number">0{index + 1}</span>
-                    <span className="planned-dot" />
-                  </div>
-                  <h3>{item.title}</h3>
-                  <p>{item.detail}</p>
-                  <span className="planned-label">{item.status}</span>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          <footer className="page-footer">
-            <span>FORGEUI <b>·</b> THE BEDROCK UI WORKSHOP</span>
-            <span>Built for creators who want more control.</span>
-          </footer>
-        </div>
+            </aside>}
+          </>
+        )}
       </main>
     </div>
   );
+}
+
+function Anvil() {
+  return <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 10h34l-4 9H12L7 10Z" /><path d="M13 22h22l-4 8H17l-4-8Z" /><path d="M19 33h10l-2 6h-6l-2-6Z" /></svg>;
 }
 
 export default App;
