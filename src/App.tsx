@@ -767,6 +767,40 @@ function App() {
     }
   }
 
+  function applyStylePreset(preset: { name: string; properties: Record<string, unknown>; label?: Record<string, unknown> }) {
+    try {
+      const parsed: unknown = JSON.parse(currentFile.content);
+      let updated = false;
+      const updateFirstLabel = (node: unknown): unknown => {
+        if (Array.isArray(node)) return node.map(updateFirstLabel);
+        if (!node || typeof node !== "object") return node;
+        const record = node as Record<string, unknown>;
+        if (record.type === "label") return { ...record, ...preset.label };
+        return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, updateFirstLabel(child)]));
+      };
+      const visit = (node: unknown, path: string): unknown => {
+        if (Array.isArray(node)) return node.map((child, index) => visit(child, path ? path + "." + index : String(index)));
+        if (!node || typeof node !== "object") return node;
+        const record = node as Record<string, unknown>;
+        if (path === selectedElementPath && typeof record.type === "string") {
+          updated = true;
+          const merged = { ...record, ...preset.properties };
+          return preset.label ? updateFirstLabel(merged) : merged;
+        }
+        return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, visit(child, path ? path + "." + key : key)]));
+      };
+      const next = visit(parsed, "");
+      if (!updated) {
+        setNotice("Selected element was not found in this JSON file.");
+        return;
+      }
+      updateCurrentFile(JSON.stringify(next, null, 2));
+      setNotice(preset.name + " preset applied.");
+    } catch {
+      setNotice("Fix the JSON syntax before applying a style preset.");
+    }
+  }
+
   function updateSelectedProperty(property: string, value: unknown) {
     try {
       const parsed: unknown = JSON.parse(currentFile.content);
@@ -1326,6 +1360,25 @@ function App() {
                     <div className="element-action-row">
                       <button onClick={() => removeOrDuplicateSelected("duplicate")}>Duplicate</button>
                       <button className="danger-action" onClick={() => removeOrDuplicateSelected("delete")}>Delete</button>
+                    </div>
+                    <div className="inspector-section-heading">STYLE PRESETS <span>QUICK APPLY</span></div>
+                    <div className="style-preset-grid">
+                      {(selectedTreeElement.type === "label" ? [
+                        { name: "Heading", swatch: "#FFFFFF", properties: { color: "#FFFFFF", font_size: 22, font_type: "bold", line_height: 1.2, text_alignment: "left" } },
+                        { name: "Body", swatch: "#D8DADD", properties: { color: "#D8DADD", font_size: 15, font_type: "normal", line_height: 1.4, text_alignment: "left" } },
+                        { name: "Muted", swatch: "#9299A1", properties: { color: "#9299A1", font_size: 12, font_type: "normal", line_height: 1.3, text_alignment: "left" } },
+                        { name: "Accent", swatch: "#F16436", properties: { color: "#F16436", font_size: 15, font_type: "bold", line_height: 1.3, text_alignment: "left" } }
+                      ] : selectedTreeElement.type === "panel" ? [
+                        { name: "Surface", swatch: "#292D32", properties: { background_color: "#292D32", alpha: 1, border_radius: 8 } },
+                        { name: "Floating", swatch: "#383D44", properties: { background_color: "#383D44", alpha: 0.96, border_radius: 14 } },
+                        { name: "Deep", swatch: "#17191C", properties: { background_color: "#17191C", alpha: 1, border_radius: 4 } },
+                        { name: "Ember", swatch: "#482B21", properties: { background_color: "#482B21", alpha: 1, border_radius: 8 } }
+                      ] : selectedTreeElement.type === "button" ? [
+                        { name: "Primary", swatch: "#F16436", properties: { background_color: "#F16436", border_radius: 7 }, label: { color: "#FFFFFF", font_size: 13, font_type: "bold", text_alignment: "center" } },
+                        { name: "Secondary", swatch: "#3B4148", properties: { background_color: "#3B4148", border_radius: 7 }, label: { color: "#F1F2F3", font_size: 13, font_type: "bold", text_alignment: "center" } },
+                        { name: "Quiet", swatch: "#25292E", properties: { background_color: "#25292E", border_radius: 5 }, label: { color: "#C7CDD3", font_size: 12, font_type: "normal", text_alignment: "center" } },
+                        { name: "Warning", swatch: "#8F3E32", properties: { background_color: "#8F3E32", border_radius: 7 }, label: { color: "#FFFFFF", font_size: 13, font_type: "bold", text_alignment: "center" } }
+                      ] : []).map((preset) => <button key={preset.name} className="style-preset-button" onClick={() => applyStylePreset(preset)}><i style={{ background: preset.swatch }} /><span>{preset.name}</span><small>APPLY</small></button>)}
                     </div>
                     <div className="inspector-section-heading">PROPERTIES</div>
                     <label>Element anchor</label><select className="selected-element" value={typeof selectedNode?.anchor_from === "string" ? selectedNode.anchor_from : "top_left"} onChange={(event) => updateSelectedProperty("anchor_from", event.target.value)}>{["top_left","top_middle","top_right","left_middle","center","right_middle","bottom_left","bottom_middle","bottom_right"].map((anchor) => <option key={anchor} value={anchor}>{anchor.replaceAll("_", " ")}</option>)}</select>
