@@ -1192,13 +1192,13 @@ function App() {
         return;
       }
 
-      if (modifier && event.key.toLowerCase() === "z") {
+      if (modifier && event.key.toLowerCase() === "z" && !editingText) {
         event.preventDefault();
         if (event.shiftKey) redoEdit();
         else undoEdit();
         return;
       }
-      if (modifier && event.key.toLowerCase() === "y") {
+      if (modifier && event.key.toLowerCase() === "y" && !editingText) {
         event.preventDefault();
         redoEdit();
         return;
@@ -1222,7 +1222,7 @@ function App() {
 
     window.addEventListener("keydown", handleWorkspaceKeys);
     return () => window.removeEventListener("keydown", handleWorkspaceKeys);
-  }, [files, projectName, currentFile, selectedTreeElement]);
+  }, [files, projectName, currentFile, selectedTreeElement, undoStack, redoStack]);
 
   return (
     <div className="forge-app">
@@ -1297,7 +1297,7 @@ function App() {
 
               <section className={"code-panel mobile-panel" + (mobilePanel === "code" ? " mobile-active" : "")}>
                 <div className="tab-strip"><div className="file-tab"><span className="json-mark">{isJson ? "{}" : "·"}</span>{currentFile.name}<span className="tab-close">×</span></div><span className="tab-path">{currentFile.path}</span></div>
-                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={!validation.ok ? "validation invalid" : validation.warnings.length ? "validation warning" : "validation valid"}><i />{validation.label}</span><button disabled={!undoStack.length} onClick={undoEdit} title="Undo last edit">Undo</button><button disabled={!redoStack.length} onClick={redoEdit} title="Redo last edit">Redo</button><button onClick={() => setShowValidationDetails((value) => !value)}>{showValidationDetails ? "Hide report" : "View report"}</button><button onClick={() => setNotice(validation.warnings.length ? validation.warnings.join(" • ") : validation.ok ? (isUiDocument ? "JSON syntax and UI structure checks passed." : "JSON syntax check passed. No root_panel UI screen was detected.") : validation.detail)}>{isUiDocument ? "Validate UI" : "Validate JSON"}</button><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
+                <div className="editor-toolbar"><span>{currentFile.kind}</span><div><span className={!validation.ok ? "validation invalid" : validation.warnings.length ? "validation warning" : "validation valid"}><i />{validation.label}</span><button className="history-action" disabled={!undoStack.length} onClick={undoEdit} title="Undo last edit (Ctrl/⌘ + Z)" aria-label={"Undo last edit, " + undoStack.length + " available"}><span>↶</span> Undo <small>{undoStack.length}</small></button><button className="history-action" disabled={!redoStack.length} onClick={redoEdit} title="Redo last edit (Ctrl/⌘ + Y)" aria-label={"Redo last edit, " + redoStack.length + " available"}><span>↷</span> Redo <small>{redoStack.length}</small></button><button onClick={() => setShowValidationDetails((value) => !value)}>{showValidationDetails ? "Hide report" : "View report"}</button><button onClick={() => setNotice(validation.warnings.length ? validation.warnings.join(" • ") : validation.ok ? (isUiDocument ? "JSON syntax and UI structure checks passed." : "JSON syntax check passed. No root_panel UI screen was detected.") : validation.detail)}>{isUiDocument ? "Validate UI" : "Validate JSON"}</button><button title="Ctrl/⌘ + Shift + F" onClick={() => { try { updateCurrentFile(JSON.stringify(JSON.parse(currentFile.content), null, 2)); setNotice("Formatted " + currentFile.name); } catch { setNotice("Cannot format: fix the JSON syntax first."); } }}>Format JSON</button><span className="shortcut-hint">Ctrl/⌘ S to save</span></div></div>
                 {showValidationDetails && <div className="validation-report">
                   <div className="validation-report-head"><strong>Validation report</strong><span>{validation.warnings.length} finding(s)</span><button onClick={() => setShowValidationDetails(false)}>×</button></div>
                   {!validation.ok && !validation.warnings.length && <p className="validation-report-item error">{validation.detail}</p>}
