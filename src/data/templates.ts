@@ -1,4 +1,4 @@
-const bedrockTemplates = [
+export const bedrockTemplates = [
   {
     id: "minimal_hud",
     name: "Minimal HUD",
@@ -25,7 +25,7 @@ const bedrockTemplates = [
   }
 ];
 
-const bedrockComponents = [
+export const bedrockComponents = [
   {
     "id": "status_card",
     "name": "Status Card",
